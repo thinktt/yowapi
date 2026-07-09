@@ -918,6 +918,13 @@ func checkHasValidCMP(game models.Game2) error {
 		return fmt.Errorf("at least one player must be type cmp")
 	}
 
+	if game.WhitePlayer.Type != "cmp" && game.WhitePlayer.WorkerTag != "" {
+		return fmt.Errorf("workerTag is only valid for cmp players")
+	}
+	if game.BlackPlayer.Type != "cmp" && game.BlackPlayer.WorkerTag != "" {
+		return fmt.Errorf("workerTag is only valid for cmp players")
+	}
+
 	ok := true
 	if game.WhitePlayer.Type == "cmp" {
 		_, ok = cmpMap[game.WhitePlayer.ID]

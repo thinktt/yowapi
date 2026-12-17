@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/rand"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -479,6 +481,13 @@ func main() {
 				gin.H{"error": fmt.Sprintf("only authororized to make games for %s", user)})
 			return
 		}
+
+		// gameSeed lets us keep "random" personality traits while being able
+		// to deterministically play back moves
+		var seedBytes [4]byte
+		rand.Read(seedBytes[:])
+		gameSeed := binary.BigEndian.Uint32(seedBytes[:])
+		game.GameSeed = &gameSeed
 
 		result, err := db.CreateGame2(game)
 		if err != nil {

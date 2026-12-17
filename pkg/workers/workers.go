@@ -62,6 +62,7 @@ func RequestMove(game models.Game2) error {
 		Moves:          uciMoves,
 		CmpName:        cmpName,
 		GameId:         game.ID,
+		GameSeed:       game.GameSeed,
 		WorkerTag:      workerTag,
 		RandomOverride: game.RandomOverride,
 	}

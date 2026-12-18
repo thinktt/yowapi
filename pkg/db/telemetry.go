@@ -59,7 +59,10 @@ func AddMoveTelemetry(moveResponse models.MoveData) error {
 		Warning:       moveResponse.Warning,
 		RecordedAt:    time.Now(),
 	}
+	// Game ID and move index identify the same move on each retry
 	filter := bson.M{"gameId": record.GameID, "index": record.Index}
+
+	// Only fill in the record on insert so retries preserve recordedAt
 	update := bson.M{"$setOnInsert": record}
 	_, err = collection.UpdateOne(ctx, filter, update, options.Update().SetUpsert(true))
 	if mongo.IsDuplicateKeyError(err) {

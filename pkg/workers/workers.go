@@ -148,11 +148,6 @@ func HandleMoveResponse(moveResponse models.MoveData) error {
 		return nil
 	}
 
-	// Older workers don't report a platform or move telemetry
-	if moveResponse.Platform == "" {
-		return nil
-	}
-
 	err = db.AddMoveTelemetry(moveResponse)
 	if err != nil {
 		log.WithError(err).Warn("unable to record accepted move telemetry")

@@ -13,15 +13,16 @@ import (
 )
 
 type moveTelemetry struct {
-	GameID     string    `bson:"gameId"`
-	Index      int       `bson:"index"`
-	Type       string    `bson:"type"`
-	Platform   string    `bson:"platform,omitempty"`
-	RealTime   *int32    `bson:"realTime,omitempty"`
-	WorkTime   *int      `bson:"workTime,omitempty"`
-	SearchID   *int      `bson:"searchId,omitempty"`
-	Warning    *string   `bson:"warning,omitempty"`
-	RecordedAt time.Time `bson:"recordedAt"`
+	GameID       string    `bson:"gameId"`
+	Index        int       `bson:"index"`
+	Type         string    `bson:"type"`
+	IsDiagnostic bool      `bson:"isDiagnostic,omitempty"`
+	Platform     string    `bson:"platform,omitempty"`
+	RealTime     *int32    `bson:"realTime,omitempty"`
+	WorkTime     *int      `bson:"workTime,omitempty"`
+	SearchID     *int      `bson:"searchId,omitempty"`
+	Warning      *string   `bson:"warning,omitempty"`
+	RecordedAt   time.Time `bson:"recordedAt"`
 }
 
 var moveTelemetryIndex struct {
@@ -43,14 +44,15 @@ func AddMoveTelemetry(moveResponse models.MoveData) error {
 	}
 
 	record := moveTelemetry{
-		GameID:     moveResponse.GameId,
-		Index:      moveResponse.Index,
-		Type:       moveResponse.Type,
-		Platform:   moveResponse.Platform,
-		WorkTime:   moveResponse.WorkTime,
-		SearchID:   moveResponse.SearchID,
-		Warning:    moveResponse.Warning,
-		RecordedAt: time.Now(),
+		GameID:       moveResponse.GameId,
+		Index:        moveResponse.Index,
+		Type:         moveResponse.Type,
+		IsDiagnostic: moveResponse.IsDiagnostic,
+		Platform:     moveResponse.Platform,
+		WorkTime:     moveResponse.WorkTime,
+		SearchID:     moveResponse.SearchID,
+		Warning:      moveResponse.Warning,
+		RecordedAt:   time.Now(),
 	}
 	if moveResponse.RealTime != nil {
 		realTime := int32(*moveResponse.RealTime)

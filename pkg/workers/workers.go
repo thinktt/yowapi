@@ -22,7 +22,21 @@ func Start() error {
 }
 
 func GetDiagnosticMove(moveReq models.MoveReq) (models.MoveData, error) {
-	return moveque.GetDiagnosticMove(moveReq)
+	moveResponse, err := moveque.GetDiagnosticMove(moveReq)
+	if err != nil || moveResponse.Err != nil {
+		return moveResponse, err
+	}
+	if moveResponse.CoordinateMove == "" && moveResponse.AlgebraMove == "" {
+		return moveResponse, nil
+	}
+
+	moveResponse.IsDiagnostic = true
+	err = db.AddMoveTelemetry(moveResponse)
+	if err != nil {
+		logrus.WithField("gameId", moveResponse.GameId).WithError(err).Warn("unable to record diagnostic move telemetry")
+	}
+
+	return moveResponse, nil
 }
 
 func RequestMove(game models.Game2) error {

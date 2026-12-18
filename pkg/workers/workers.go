@@ -1,7 +1,6 @@
 package workers
 
 import (
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,10 +22,6 @@ func Start() error {
 }
 
 func GetDiagnosticMove(moveReq models.MoveReq) (models.MoveData, error) {
-	// Use a fresh correlation ID longer than any stored game ID
-	randomID := rand.Text()
-	moveReq.GameId = "d" + randomID[:14]
-
 	moveResponse, err := moveque.GetDiagnosticMove(moveReq)
 	if err != nil || moveResponse.Err != nil {
 		return moveResponse, err

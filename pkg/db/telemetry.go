@@ -20,7 +20,7 @@ type moveTelemetry struct {
 	Engine        string    `bson:"engine,omitempty"`
 	EngineVersion string    `bson:"engineVersion,omitempty"`
 	BookName      string    `bson:"bookName,omitempty"`
-	RealTime      *int64    `bson:"realTime,omitempty"`
+	RealTime      *int32    `bson:"realTime,omitempty"`
 	WorkTime      *int      `bson:"workTime,omitempty"`
 	SearchID      *int      `bson:"searchId,omitempty"`
 	Warning       *string   `bson:"warning,omitempty"`
@@ -53,12 +53,16 @@ func AddMoveTelemetry(moveResponse models.MoveData) error {
 		Engine:        moveResponse.Engine,
 		EngineVersion: moveResponse.EngineVersion,
 		BookName:      moveResponse.BookName,
-		RealTime:      moveResponse.RealTime,
 		WorkTime:      moveResponse.WorkTime,
 		SearchID:      moveResponse.SearchID,
 		Warning:       moveResponse.Warning,
 		RecordedAt:    time.Now(),
 	}
+	if moveResponse.RealTime != nil {
+		realTime := int32(*moveResponse.RealTime)
+		record.RealTime = &realTime
+	}
+
 	// Game ID and move index identify the same move on each retry
 	filter := bson.M{"gameId": record.GameID, "index": record.Index}
 

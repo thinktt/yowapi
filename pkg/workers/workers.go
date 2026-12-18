@@ -1,6 +1,7 @@
 package workers
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -22,7 +23,24 @@ func Start() error {
 }
 
 func GetDiagnosticMove(moveReq models.MoveReq) (models.MoveData, error) {
-	return moveque.GetDiagnosticMove(moveReq)
+	// Use a fresh correlation ID longer than any stored game ID
+	randomID := rand.Text()
+	moveReq.GameId = "d" + randomID[:14]
+
+	moveResponse, err := moveque.GetDiagnosticMove(moveReq)
+	if err != nil || moveResponse.Err != nil {
+		return moveResponse, err
+	}
+	if moveResponse.CoordinateMove == "" && moveResponse.AlgebraMove == "" {
+		return moveResponse, nil
+	}
+
+	err = db.AddMoveTelemetry(moveResponse, true)
+	if err != nil {
+		logrus.WithField("gameId", moveResponse.GameId).WithError(err).Warn("unable to record diagnostic move telemetry")
+	}
+
+	return moveResponse, nil
 }
 
 func RequestMove(game models.Game2) error {
@@ -148,7 +166,7 @@ func HandleMoveResponse(moveResponse models.MoveData) error {
 		return nil
 	}
 
-	err = db.AddMoveTelemetry(moveResponse)
+	err = db.AddMoveTelemetry(moveResponse, false)
 	if err != nil {
 		log.WithError(err).Warn("unable to record accepted move telemetry")
 	}

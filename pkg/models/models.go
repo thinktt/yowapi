@@ -32,17 +32,18 @@ type Settings struct {
 }
 
 type MoveReq struct {
-	Moves          []string `json:"moves" binding:"required,dive,alphanum,min=4,max=5"`
-	CmpName        string   `json:"cmpName" binding:"required,alphanum,max=15"`
-	GameId         string   `json:"gameId" binding:"required,alphanum,max=15"`
-	GameSeed       *uint32  `json:"gameSeed,omitempty"`
-	WorkerTag      string   `json:"workerTag,omitempty" binding:"omitempty,alphanum,max=32"`
-	ApiTag         string   `json:"apiTag,omitempty" binding:"omitempty,alphanum,max=32"`
-	StopId         int      `json:"stopId" binding:"omitempty,alphanum,max=15"`
-	ClockTime      int      `json:"clockTime" binding:"omitempty,alphanum,max=15"`
-	RandomOverride *int     `json:"randomOverride,omitempty" binding:"omitempty,min=0,max=100"`
-	ShouldSkipBook bool     `json:"shouldSkipBook"`
-	CmpVals        CmpVals  `json:"-"`
+	Moves            []string `json:"moves" binding:"required,dive,alphanum,min=4,max=5"`
+	CmpName          string   `json:"cmpName" binding:"required,alphanum,max=15"`
+	GameId           string   `json:"gameId"`
+	GameSeed         *uint32  `json:"gameSeed,omitempty"`
+	MoveSeedOverride *uint32  `json:"moveSeedOverride,omitempty"`
+	WorkerTag        string   `json:"workerTag,omitempty" binding:"omitempty,alphanum,max=32"`
+	ApiTag           string   `json:"apiTag,omitempty" binding:"omitempty,alphanum,max=32"`
+	StopId           int      `json:"stopId" binding:"omitempty,alphanum,max=15"`
+	ClockTime        int      `json:"clockTime" binding:"omitempty,alphanum,max=15"`
+	RandomOverride   *int     `json:"randomOverride,omitempty" binding:"omitempty,min=0,max=100"`
+	ShouldSkipBook   bool     `json:"shouldSkipBook"`
+	CmpVals          CmpVals  `json:"-"`
 }
 
 type CmpVals struct {

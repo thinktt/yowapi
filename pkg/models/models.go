@@ -111,8 +111,13 @@ type MoveData struct {
 	Index          int     `json:"index"`
 	Depth          int     `json:"depth,omitempty"`
 	Eval           int     `json:"eval,omitempty"`
-	Time           int     `json:"time,omitempty"`
-	Id             int     `json:"id,omitempty"`
+	RealTime       *int64  `json:"realTime,omitempty"`
+	WorkTime       *int    `json:"workTime,omitempty"`
+	SearchID       *int    `json:"searchId,omitempty"`
+	Platform       string  `json:"platform,omitempty"`
+	Engine         string  `json:"engine,omitempty"`
+	EngineVersion  string  `json:"engineVersion,omitempty"`
+	BookName       string  `json:"bookName,omitempty"`
 	AlgebraMove    string  `json:"algebraMove,omitempty"`
 	CoordinateMove string  `json:"coordinateMove,omitempty"`
 	WorkerTag      string  `json:"workerTag,omitempty"`

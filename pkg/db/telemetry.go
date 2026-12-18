@@ -38,9 +38,11 @@ func AddMoveTelemetry(moveResponse models.MoveData) error {
 	defer cancel()
 
 	collection := client.Database("yow_telemetry").Collection("moves")
+
+	// Keep retries from creating more than one telemetry record per move
 	err := ensureMoveTelemetryIndex(ctx, collection)
 	if err != nil {
-		return fmt.Errorf("create move telemetry index: %w", err)
+		return fmt.Errorf("could not create the unique (gameId, index) index on yow_telemetry.moves: %w", err)
 	}
 
 	record := moveTelemetry{

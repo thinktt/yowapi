@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/sirupsen/logrus"
+	"github.com/thinktt/yowapi/pkg/db"
 	"github.com/thinktt/yowapi/pkg/events"
 	"github.com/thinktt/yowapi/pkg/games"
 	"github.com/thinktt/yowapi/pkg/models"
@@ -144,6 +145,12 @@ func HandleMoveResponse(moveResponse models.MoveData) error {
 			return err
 		}
 		log.WithError(err).Error("discarding invalid engine move response")
+		return nil
+	}
+
+	err = db.AddMoveTelemetry(moveResponse)
+	if err != nil {
+		log.WithError(err).Warn("unable to record accepted move telemetry")
 	}
 
 	return nil

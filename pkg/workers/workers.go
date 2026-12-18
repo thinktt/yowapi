@@ -35,7 +35,8 @@ func GetDiagnosticMove(moveReq models.MoveReq) (models.MoveData, error) {
 		return moveResponse, nil
 	}
 
-	err = db.AddMoveTelemetry(moveResponse, true)
+	moveResponse.IsDiagnostic = true
+	err = db.AddMoveTelemetry(moveResponse)
 	if err != nil {
 		logrus.WithField("gameId", moveResponse.GameId).WithError(err).Warn("unable to record diagnostic move telemetry")
 	}
@@ -166,7 +167,7 @@ func HandleMoveResponse(moveResponse models.MoveData) error {
 		return nil
 	}
 
-	err = db.AddMoveTelemetry(moveResponse, false)
+	err = db.AddMoveTelemetry(moveResponse)
 	if err != nil {
 		log.WithError(err).Warn("unable to record accepted move telemetry")
 	}

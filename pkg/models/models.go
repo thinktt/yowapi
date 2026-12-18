@@ -124,6 +124,7 @@ type MoveData struct {
 	Err            *string `json:"err,omitempty"`
 	Type           string  `json:"type"`
 	GameId         string  `json:"gameId,omitempty"`
+	IsDiagnostic   bool    `json:"-"`
 	// TimeForMove    int    `json:"timeForMove"`
 	// EngineMove     string `json:"engineMove"`
 }

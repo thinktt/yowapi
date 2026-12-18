@@ -30,7 +30,7 @@ var moveTelemetryIndex struct {
 	isReady bool
 }
 
-func AddMoveTelemetry(moveResponse models.MoveData, isDiagnostic bool) error {
+func AddMoveTelemetry(moveResponse models.MoveData) error {
 	// Bound telemetry work so a storage failure doesn't hold up the response queue
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
@@ -47,7 +47,7 @@ func AddMoveTelemetry(moveResponse models.MoveData, isDiagnostic bool) error {
 		GameID:       moveResponse.GameId,
 		Index:        moveResponse.Index,
 		Type:         moveResponse.Type,
-		IsDiagnostic: isDiagnostic,
+		IsDiagnostic: moveResponse.IsDiagnostic,
 		Platform:     moveResponse.Platform,
 		WorkTime:     moveResponse.WorkTime,
 		SearchID:     moveResponse.SearchID,

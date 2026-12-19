@@ -18,6 +18,7 @@ type moveTelemetry struct {
 	Type         string    `bson:"type"`
 	IsDiagnostic bool      `bson:"isDiagnostic,omitempty"`
 	Platform     string    `bson:"platform,omitempty"`
+	Host         string    `bson:"host,omitempty"`
 	RealTime     *int32    `bson:"realTime,omitempty"`
 	WorkTime     *int      `bson:"workTime,omitempty"`
 	SearchID     *int      `bson:"searchId,omitempty"`
@@ -49,6 +50,7 @@ func AddMoveTelemetry(moveResponse models.MoveData) error {
 		Type:         moveResponse.Type,
 		IsDiagnostic: moveResponse.IsDiagnostic,
 		Platform:     moveResponse.Platform,
+		Host:         moveResponse.Host,
 		WorkTime:     moveResponse.WorkTime,
 		SearchID:     moveResponse.SearchID,
 		Warning:      moveResponse.Warning,

@@ -116,6 +116,7 @@ type MoveData struct {
 	WorkTime       *int    `json:"workTime,omitempty"`
 	SearchID       *int    `json:"searchId,omitempty"`
 	Platform       string  `json:"platform,omitempty"`
+	Host           string  `json:"host,omitempty"`
 	AlgebraMove    string  `json:"algebraMove,omitempty"`
 	CoordinateMove string  `json:"coordinateMove,omitempty"`
 	WorkerTag      string  `json:"workerTag,omitempty"`

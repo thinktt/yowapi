@@ -41,10 +41,9 @@ func TestGetAlgebraMoveFromFreshGameAcceptsCoordinateBookMove(t *testing.T) {
 }
 
 func TestGetMoveFromEngineResponsePrefersCoordinateMove(t *testing.T) {
-	index := 3
 	response := models.MoveData{
 		GameId:         "test-game",
-		Index:          &index,
+		Index:          3,
 		WorkerTag:      "kingWC",
 		CoordinateMove: "e2e4",
 		AlgebraMove:    "d4",
@@ -75,10 +74,9 @@ func TestGetMoveFromEngineResponseDoesNotChangeCoordinatePromotion(t *testing.T)
 }
 
 func TestGetMoveFromEngineResponseSupportsLegacyAlgebraMove(t *testing.T) {
-	index := 3
 	response := models.MoveData{
 		GameId:      "test-game",
-		Index:       &index,
+		Index:       3,
 		WorkerTag:   "kingWC",
 		AlgebraMove: "0-0+",
 	}

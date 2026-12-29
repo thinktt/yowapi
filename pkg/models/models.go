@@ -109,29 +109,25 @@ type Cmp struct {
 // }
 
 type MoveData struct {
-	Index          *int    `json:"index" binding:"required,min=0"`
+	Index          int     `json:"index"`
 	Depth          int     `json:"depth,omitempty"`
 	Eval           int     `json:"eval,omitempty"`
-	RealTime       *int64  `json:"realTime,omitempty" binding:"omitempty,min=0,max=2147483647"`
+	RealTime       *int64  `json:"realTime,omitempty"`
 	WorkTime       *int    `json:"workTime,omitempty"`
 	SearchID       *int    `json:"searchId,omitempty"`
 	Platform       string  `json:"platform,omitempty"`
 	Host           string  `json:"host,omitempty"`
-	AlgebraMove    string  `json:"algebraMove,omitempty" binding:"required_without=CoordinateMove"`
-	CoordinateMove string  `json:"coordinateMove,omitempty" binding:"required_without=AlgebraMove"`
+	AlgebraMove    string  `json:"algebraMove,omitempty"`
+	CoordinateMove string  `json:"coordinateMove,omitempty"`
 	WorkerTag      string  `json:"workerTag,omitempty"`
 	WillAcceptDraw bool    `json:"willAcceptDraw"`
 	Warning        *string `json:"warning,omitempty"`
-	Err            *string `json:"err,omitempty" binding:"isdefault"`
-	Type           string  `json:"type" binding:"required,oneof=user book engine"`
-	GameId         string  `json:"gameId,omitempty" binding:"required"`
+	Err            *string `json:"err,omitempty"`
+	Type           string  `json:"type"`
+	GameId         string  `json:"gameId,omitempty"`
 	IsDiagnostic   bool    `json:"-"`
 	// TimeForMove    int    `json:"timeForMove"`
 	// EngineMove     string `json:"engineMove"`
-}
-
-func (move MoveData) HasValidIndex() bool {
-	return move.Index != nil && *move.Index >= 0
 }
 
 // 10003   +27    205   2205499 e4 dxc2 Qxc2 e5 f4 exf4 d4 Bd6 Nf3 Nf6 Ne5 c5

@@ -20,17 +20,17 @@ func submitMove(c *gin.Context) {
 	}
 
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4096)
-	var move models.MoveData
-	err = c.ShouldBindJSON(&move)
+	var request models.MoveSubmission
+	err = c.ShouldBindJSON(&request)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	index := *move.Index
-	isComputerMove := move.Type == "book" || move.Type == "engine"
+	index := *request.Index
+	isComputerMove := request.Type == "book" || request.Type == "engine"
 
-	game, err := games.GetGame(move.GameId)
+	game, err := games.GetGame(request.GameId)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "unable to load game"})
 		return
@@ -52,14 +52,14 @@ func submitMove(c *gin.Context) {
 		return
 	}
 
-	moveText := move.AlgebraMove
-	if move.CoordinateMove != "" {
+	moveText := request.AlgebraMove
+	if request.CoordinateMove != "" {
 		chessGame, err := games.ParseGame(game)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "unable to parse game"})
 			return
 		}
-		moveText, err = games.GetAlgebraMoveFromChessGame(chessGame, move.CoordinateMove)
+		moveText, err = games.GetAlgebraMoveFromChessGame(chessGame, request.CoordinateMove)
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
@@ -79,12 +79,19 @@ func submitMove(c *gin.Context) {
 	}
 
 	if isComputerMove {
-		// Keep browser telemetry from claiming a server host or platform
-		move.Host = ""
-		move.Platform = "js/wasm"
-		err = db.AddMoveTelemetry(move)
+		telemetry := models.MoveData{
+			GameId:   game.ID,
+			Index:    index,
+			Type:     request.Type,
+			Platform: "js/wasm",
+			RealTime: request.RealTime,
+			WorkTime: request.WorkTime,
+			SearchID: request.SearchID,
+			Warning:  request.Warning,
+		}
+		err = db.AddMoveTelemetry(telemetry)
 		if err != nil {
-			logrus.WithField("gameId", move.GameId).WithError(err).Warn("unable to record browser move telemetry")
+			logrus.WithField("gameId", request.GameId).WithError(err).Warn("unable to record browser move telemetry")
 		}
 	}
 

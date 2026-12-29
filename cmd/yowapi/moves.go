@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"math"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -21,10 +20,7 @@ func submitMove(c *gin.Context) {
 	}
 
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4096)
-	var request struct {
-		models.MoveData
-		Index *int `json:"index" binding:"required,min=0"`
-	}
+	var request models.MoveSubmission
 	err = c.ShouldBindJSON(&request)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -32,25 +28,8 @@ func submitMove(c *gin.Context) {
 	}
 
 	move := request.MoveData
-	if move.GameId == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "gameId is required"})
-		return
-	}
-	if move.Err != nil || (move.CoordinateMove == "" && move.AlgebraMove == "") {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "a playable move is required"})
-		return
-	}
-	switch move.Type {
-	case "user", "book", "engine":
-	default:
-		c.JSON(http.StatusBadRequest, gin.H{"error": "move type must be user, book, or engine"})
-		return
-	}
+	move.Index = *request.Index
 	isComputerMove := move.Type == "book" || move.Type == "engine"
-	if isComputerMove && move.RealTime != nil && (*move.RealTime < 0 || *move.RealTime > math.MaxInt32) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "realTime is out of range"})
-		return
-	}
 
 	game, err := games.GetGame(move.GameId)
 	if err != nil {
@@ -68,7 +47,6 @@ func submitMove(c *gin.Context) {
 		return
 	}
 
-	move.Index = *request.Index
 	if move.Index != len(game.MoveList) {
 		message := fmt.Sprintf("invalid move index, next move index is %d", len(game.MoveList))
 		c.JSON(http.StatusBadRequest, gin.H{"error": message})

@@ -22,9 +22,11 @@ func TestSubmitMoveRejectsInvalidRequests(t *testing.T) {
 		{"missing index", "player", `{"gameId":"testgame","type":"user","algebraMove":"e4"}`, http.StatusBadRequest, "Index"},
 		{"null index", "player", `{"gameId":"testgame","index":null,"type":"user","algebraMove":"e4"}`, http.StatusBadRequest, "Index"},
 		{"negative index", "player", `{"gameId":"testgame","index":-1,"type":"user","algebraMove":"e4"}`, http.StatusBadRequest, "Index"},
-		{"missing move", "player", `{"gameId":"testgame","index":0,"type":"user"}`, http.StatusBadRequest, "playable move"},
-		{"unknown type at index zero", "player", `{"gameId":"testgame","index":0,"type":"other","algebraMove":"e4"}`, http.StatusBadRequest, "move type"},
-		{"overflowing realTime", "player", `{"gameId":"testgame","index":0,"type":"engine","coordinateMove":"e2e4","realTime":2147483648}`, http.StatusBadRequest, "realTime is out of range"},
+		{"missing game ID", "player", `{"index":0,"type":"user","algebraMove":"e4"}`, http.StatusBadRequest, "GameId"},
+		{"failed worker reply", "player", `{"gameId":"testgame","index":0,"type":"engine","coordinateMove":"e2e4","err":"search failed"}`, http.StatusBadRequest, "Err"},
+		{"missing move", "player", `{"gameId":"testgame","index":0,"type":"user"}`, http.StatusBadRequest, "AlgebraMove"},
+		{"unknown type at index zero", "player", `{"gameId":"testgame","index":0,"type":"other","algebraMove":"e4"}`, http.StatusBadRequest, "Type"},
+		{"overflowing realTime", "player", `{"gameId":"testgame","index":0,"type":"engine","coordinateMove":"e2e4","realTime":2147483648}`, http.StatusBadRequest, "RealTime"},
 	}
 
 	for _, test := range tests {

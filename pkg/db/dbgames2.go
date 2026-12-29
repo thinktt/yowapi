@@ -134,18 +134,7 @@ func DeleteGame2(id string) (*mongo.DeleteResult, error) {
 	return gamesCollection.DeleteOne(context.Background(), filter)
 }
 
-// Match the same position when saving, even if another API instance also read it
-func gameAtMoveIndex(gameID string, index int) bson.M {
-	moveList := bson.M{"$ifNull": bson.A{"$moveList", bson.A{}}}
-	moveCount := bson.M{"$size": moveList}
-	return bson.M{
-		"id":     gameID,
-		"winner": "pending",
-		"$expr":  bson.M{"$eq": bson.A{moveCount, index}},
-	}
-}
-
-func CreateMove(gameID, move, userColor string, index int) (*mongo.UpdateResult, error) {
+func CreateMove(gameID, move, userColor string) (*mongo.UpdateResult, error) {
 	gamesCollection := yowDatabase.Collection("games2")
 
 	// when we create a move we also clear any draws offers of the opponent
@@ -154,7 +143,7 @@ func CreateMove(gameID, move, userColor string, index int) (*mongo.UpdateResult,
 		opponentDrawField = "blackWillDraw"
 	}
 
-	filter := gameAtMoveIndex(gameID, index)
+	filter := bson.M{"id": gameID}
 	update := bson.M{
 		"$push": bson.M{
 			"moveList": move,
@@ -168,10 +157,10 @@ func CreateMove(gameID, move, userColor string, index int) (*mongo.UpdateResult,
 	return gamesCollection.UpdateOne(context.Background(), filter, update)
 }
 
-func UpdateGame(gameID, move, winner, method string, index int) (*mongo.UpdateResult, error) {
+func UpdateGame(gameID, move, winner, method string) (*mongo.UpdateResult, error) {
 	gamesCollection := yowDatabase.Collection("games2")
 
-	filter := gameAtMoveIndex(gameID, index)
+	filter := bson.M{"id": gameID}
 	update := bson.M{
 		"$push": bson.M{
 			"moveList": move,

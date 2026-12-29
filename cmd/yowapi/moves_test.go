@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/thinktt/yowapi/pkg/models"
 )
 
 func TestSubmitMoveRejectsInvalidRequests(t *testing.T) {
@@ -39,6 +40,40 @@ func TestSubmitMoveRejectsInvalidRequests(t *testing.T) {
 			if response.Code != test.wantStatus || !strings.Contains(response.Body.String(), test.wantError) {
 				t.Fatalf("got status %d with %s, want %d with %q",
 					response.Code, response.Body.String(), test.wantStatus, test.wantError)
+			}
+		})
+	}
+}
+
+func TestGetMoveSubmitter(t *testing.T) {
+	human := models.Player{ID: "player", Type: "lichess"}
+	computer := models.Player{ID: "Wizard", Type: "cmp"}
+	whiteTurn := models.Game2{WhitePlayer: human, BlackPlayer: computer}
+	blackTurn := models.Game2{WhitePlayer: human, BlackPlayer: computer, MoveList: []string{"e4"}}
+	computerWhite := models.Game2{WhitePlayer: computer, BlackPlayer: human}
+
+	tests := []struct {
+		name           string
+		game           models.Game2
+		user           string
+		isComputerMove bool
+		wantPlayer     string
+	}{
+		{"human on own turn", whiteTurn, "player", false, "player"},
+		{"human on computer turn", blackTurn, "player", false, ""},
+		{"user with same name as personality", blackTurn, "Wizard", false, ""},
+		{"book on computer turn", blackTurn, "player", true, "Wizard"},
+		{"engine on computer turn", blackTurn, "player", true, "Wizard"},
+		{"engine starts as white", computerWhite, "player", true, "Wizard"},
+		{"engine on human turn", whiteTurn, "player", true, ""},
+		{"spectator", blackTurn, "spectator", true, ""},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got := getMoveSubmitter(test.game, test.user, test.isComputerMove)
+			if got != test.wantPlayer {
+				t.Fatalf("player = %q, want %q", got, test.wantPlayer)
 			}
 		})
 	}

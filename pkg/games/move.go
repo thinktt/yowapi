@@ -4,33 +4,15 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/notnil/chess"
 	"github.com/thinktt/yowapi/pkg/db"
 	"github.com/thinktt/yowapi/pkg/models"
 	"github.com/thinktt/yowapi/pkg/utils"
-	"go.mongodb.org/mongo-driver/mongo"
 )
 
 // AddMove validates and adds a move to the game, and then triggers an event
 // message that moves were added, it returns cutsom HTTPErrors so errors can
 // play nicely with an http routers
 func AddMove(id string, userID string, moveData models.MoveData2) error {
-	return addMove(userID, models.MoveData{
-		GameId: id, Index: moveData.Index, AlgebraMove: moveData.Move,
-	})
-}
-
-func AddSubmittedMove(userID string, moveData models.MoveData) error {
-	switch moveData.Type {
-	case "user", "book", "engine":
-		return addMove(userID, moveData)
-	default:
-		return utils.NewHTTPError(http.StatusBadRequest, "move type must be user, book, or engine")
-	}
-}
-
-func addMove(userID string, moveData models.MoveData) error {
-	id := moveData.GameId
 	unlock := lockGame(id)
 	defer unlock()
 
@@ -51,6 +33,7 @@ func addMove(userID string, moveData models.MoveData) error {
 			http.StatusBadRequest, "no moves allowed, game is finished")
 	}
 
+	// check if user is playing this game
 	if !game.HasPlayer(userID) {
 		return utils.NewHTTPError(http.StatusBadRequest, "not your game")
 	}
@@ -61,15 +44,8 @@ func addMove(userID string, moveData models.MoveData) error {
 			fmt.Sprintf("invalid move index, next move index is %d", len(game.MoveList)))
 	}
 
-	if moveData.Type != "" {
-		err = checkMoveSubmitter(game, userID, moveData.Type)
-		if err != nil {
-			return err
-		}
-	}
-
 	// check if it is this user's turn
-	if moveData.Type == "" && !game.IsUsersTurn(userID) {
+	if !game.IsUsersTurn(userID) {
 		return utils.NewHTTPError(http.StatusBadRequest, "not your turn")
 	}
 
@@ -80,20 +56,14 @@ func addMove(userID string, moveData models.MoveData) error {
 			http.StatusInternalServerError, "Error parsing db game for this move: "+err.Error())
 	}
 
-	move := moveData.AlgebraMove
-	if moveData.CoordinateMove != "" {
-		move = moveData.CoordinateMove
-		chess.UseNotation(chess.UCINotation{})(chessGame)
-	}
-
-	err = chessGame.MoveStr(move)
+	// attempt to add the move to chessGame
+	err = chessGame.MoveStr(moveData.Move)
 	if err != nil {
 		return utils.NewHTTPError(http.StatusBadRequest,
-			fmt.Sprintf("Invalid move: %s", err.Error()))
+			fmt.Sprintf("Ivalid move: %s", err.Error()))
 	}
 
-	// Store moves in algebraic notation even if the caller sent coordinates
-	chess.UseNotation(chess.AlgebraicNotation{})(chessGame)
+	// get proper last move, trusting chess lib, keeps db notation clean
 	properMove, err := GetProperLastMove(chessGame)
 	if err != nil {
 		return utils.NewHTTPError(http.StatusInternalServerError,
@@ -103,52 +73,32 @@ func addMove(userID string, moveData models.MoveData) error {
 	// check if new move has changed the game status
 	winner, method := GetGameStatus(chessGame)
 
-	var result *mongo.UpdateResult
+	// choose db update method based on what needs to be updated
 	if winner == "pending" {
-		result, err = db.CreateMove(id, properMove, game.TurnColor(), moveData.Index)
+		// game is in progress
+		_, err = db.CreateMove(id, properMove, game.TurnColor())
 	} else {
-		result, err = db.UpdateGame(id, properMove, winner, method, moveData.Index)
-	}
-	if err != nil {
-		return utils.NewHTTPError(http.StatusInternalServerError, "DB Error: "+err.Error())
-	}
-	if result.MatchedCount == 0 {
-		return utils.NewHTTPError(http.StatusBadRequest, "game changed before the move was saved")
-	}
+		// game is over
+		_, err = db.UpdateGame(id, properMove, winner, method)
 
-	if winner != "pending" {
+		// hack for now, since game is finished mirror it on lichess and update the
+		// lichessID. lichess stuff should be moved to a lichess bot service later
+		// this is currently in the move, draw and resign func
 		game, err := db.GetGame2(id)
 		if err != nil {
-			fmt.Printf("error loading %s to mirror on lichess %s", id, err.Error())
-		} else {
-			_, err = CreateLichessGame(game)
-			if err != nil {
-				fmt.Printf("error mirroring %s to lichess %s", id, err.Error())
-			}
+			fmt.Printf("error mirroring %s to lichess %s", game.ID, err.Error())
 		}
+		_, err = CreateLichessGame(game)
+		if err != nil {
+			fmt.Printf("error mirroring %s to lichess %s", game.ID, err.Error())
+		}
+	}
+	if err != nil {
+		err = utils.NewHTTPError(http.StatusInternalServerError, "DB Error: "+err.Error())
+		return err
 	}
 
 	PublishGameUpdates(game.ID)
 
 	return nil
-}
-
-func checkMoveSubmitter(game models.Game2, userID string, moveType string) error {
-	currentPlayer := game.WhitePlayer
-	otherPlayer := game.BlackPlayer
-	if game.TurnColor() == "black" {
-		currentPlayer, otherPlayer = otherPlayer, currentPlayer
-	}
-
-	if moveType == "user" {
-		if currentPlayer.Type != "cmp" && currentPlayer.ID == userID {
-			return nil
-		}
-		return utils.NewHTTPError(http.StatusForbidden, "it is not your turn")
-	}
-
-	if currentPlayer.Type == "cmp" && otherPlayer.Type != "cmp" && otherPlayer.ID == userID {
-		return nil
-	}
-	return utils.NewHTTPError(http.StatusForbidden, "you can only submit a computer move on the computer's turn in your game")
 }

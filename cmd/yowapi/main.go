@@ -506,6 +506,8 @@ func main() {
 		games.PublishGameUpdates(game.ID)
 	})
 
+	r.POST("/moves", submitMove)
+
 	r.POST("/games2/:id/moves", func(c *gin.Context) {
 		id := c.Param("id")
 

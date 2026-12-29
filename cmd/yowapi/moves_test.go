@@ -19,8 +19,9 @@ func TestSubmitMoveRejectsInvalidRequests(t *testing.T) {
 		wantError  string
 	}{
 		{"unsigned caller", "", `{}`, http.StatusUnauthorized, "sign in"},
-		{"missing index", "player", `{"gameId":"testgame","type":"user","algebraMove":"e4"}`, http.StatusBadRequest, "nonnegative index"},
-		{"negative index", "player", `{"gameId":"testgame","index":-1,"type":"user","algebraMove":"e4"}`, http.StatusBadRequest, "nonnegative index"},
+		{"missing index", "player", `{"gameId":"testgame","type":"user","algebraMove":"e4"}`, http.StatusBadRequest, "Index"},
+		{"null index", "player", `{"gameId":"testgame","index":null,"type":"user","algebraMove":"e4"}`, http.StatusBadRequest, "Index"},
+		{"negative index", "player", `{"gameId":"testgame","index":-1,"type":"user","algebraMove":"e4"}`, http.StatusBadRequest, "Index"},
 		{"missing move", "player", `{"gameId":"testgame","index":0,"type":"user"}`, http.StatusBadRequest, "playable move"},
 		{"unknown type at index zero", "player", `{"gameId":"testgame","index":0,"type":"other","algebraMove":"e4"}`, http.StatusBadRequest, "move type"},
 		{"overflowing realTime", "player", `{"gameId":"testgame","index":0,"type":"engine","coordinateMove":"e2e4","realTime":2147483648}`, http.StatusBadRequest, "realTime is out of range"},

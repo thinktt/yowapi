@@ -23,7 +23,7 @@ func submitMove(c *gin.Context) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4096)
 	var request struct {
 		models.MoveData
-		Index *int `json:"index"`
+		Index *int `json:"index" binding:"required,min=0"`
 	}
 	err = c.ShouldBindJSON(&request)
 	if err != nil {
@@ -32,8 +32,8 @@ func submitMove(c *gin.Context) {
 	}
 
 	move := request.MoveData
-	if move.GameId == "" || request.Index == nil || *request.Index < 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "gameId and a nonnegative index are required"})
+	if move.GameId == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "gameId is required"})
 		return
 	}
 	if move.Err != nil || (move.CoordinateMove == "" && move.AlgebraMove == "") {

@@ -96,9 +96,15 @@ func RequestMove(game models.Game2) error {
 func HandleMoveResponse(moveResponse models.MoveData) error {
 	log := logrus.WithFields(logrus.Fields{
 		"gameId":    moveResponse.GameId,
-		"index":     moveResponse.Index,
 		"workerTag": moveResponse.WorkerTag,
 	})
+
+	if !moveResponse.HasValidIndex() {
+		log.Error("discarding worker move response without a valid index")
+		return nil
+	}
+	index := *moveResponse.Index
+	log = log.WithField("index", index)
 
 	move, err := getMoveFromEngineResponse(moveResponse, log)
 	if err != nil {
@@ -150,7 +156,7 @@ func HandleMoveResponse(moveResponse models.MoveData) error {
 	}
 
 	moveData := models.MoveData2{
-		Index: moveResponse.Index,
+		Index: index,
 		Move:  move,
 	}
 	err = games.AddMove(game.ID, cmpName, moveData)
@@ -201,7 +207,7 @@ func getMoveFromEngineResponse(moveResponse models.MoveData, log *logrus.Entry) 
 
 type engineResponseEvent struct {
 	GameID    string `json:"gameId"`
-	Index     int    `json:"index"`
+	Index     *int   `json:"index"`
 	WorkerTag string `json:"workerTag,omitempty"`
 	Message   string `json:"message"`
 	Timestamp int64  `json:"timestamp"`

@@ -20,15 +20,14 @@ func submitMove(c *gin.Context) {
 	}
 
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4096)
-	var request models.MoveSubmission
-	err = c.ShouldBindJSON(&request)
+	var move models.MoveData
+	err = c.ShouldBindJSON(&move)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	move := request.MoveData
-	move.Index = *request.Index
+	index := *move.Index
 	isComputerMove := move.Type == "book" || move.Type == "engine"
 
 	game, err := games.GetGame(move.GameId)
@@ -47,7 +46,7 @@ func submitMove(c *gin.Context) {
 		return
 	}
 
-	if move.Index != len(game.MoveList) {
+	if index != len(game.MoveList) {
 		message := fmt.Sprintf("invalid move index, next move index is %d", len(game.MoveList))
 		c.JSON(http.StatusBadRequest, gin.H{"error": message})
 		return
@@ -67,7 +66,7 @@ func submitMove(c *gin.Context) {
 		}
 	}
 
-	moveData := models.MoveData2{Index: move.Index, Move: moveText}
+	moveData := models.MoveData2{Index: index, Move: moveText}
 	err = games.AddMove(game.ID, playerID, moveData)
 	if err != nil {
 		httpErr, ok := err.(*utils.HTTPError)

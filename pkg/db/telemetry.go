@@ -32,6 +32,10 @@ var moveTelemetryIndex struct {
 }
 
 func AddMoveTelemetry(moveResponse models.MoveData) error {
+	if !moveResponse.HasValidIndex() {
+		return fmt.Errorf("cannot record move telemetry without a valid index")
+	}
+
 	// Bound telemetry work so a storage failure doesn't hold up the response queue
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
@@ -46,7 +50,7 @@ func AddMoveTelemetry(moveResponse models.MoveData) error {
 
 	record := moveTelemetry{
 		GameID:       moveResponse.GameId,
-		Index:        moveResponse.Index,
+		Index:        *moveResponse.Index,
 		Type:         moveResponse.Type,
 		IsDiagnostic: moveResponse.IsDiagnostic,
 		Platform:     moveResponse.Platform,

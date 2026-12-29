@@ -109,7 +109,7 @@ type Cmp struct {
 // }
 
 type MoveData struct {
-	Index          int     `json:"index"`
+	Index          *int    `json:"index" binding:"required,min=0"`
 	Depth          int     `json:"depth,omitempty"`
 	Eval           int     `json:"eval,omitempty"`
 	RealTime       *int64  `json:"realTime,omitempty" binding:"omitempty,min=0,max=2147483647"`
@@ -130,10 +130,8 @@ type MoveData struct {
 	// EngineMove     string `json:"engineMove"`
 }
 
-type MoveSubmission struct {
-	MoveData
-	// A pointer distinguishes an omitted index from the first move at index zero
-	Index *int `json:"index" binding:"required,min=0"`
+func (move MoveData) HasValidIndex() bool {
+	return move.Index != nil && *move.Index >= 0
 }
 
 // 10003   +27    205   2205499 e4 dxc2 Qxc2 e5 f4 exf4 d4 Bd6 Nf3 Nf6 Ne5 c5

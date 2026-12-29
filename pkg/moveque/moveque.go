@@ -122,12 +122,17 @@ func GetDiagnosticMove(moveReq models.MoveReq) (models.MoveData, error) {
 			return moveRes, err
 		}
 
+		// Decode each reply into a fresh value so omitted fields stay missing
+		moveRes = models.MoveData{}
 		err = json.Unmarshal(msg.Data, &moveRes)
 		if err != nil {
 			return moveRes, err
 		}
 
 		if moveRes.GameId == moveReq.GameId {
+			if !moveRes.HasValidIndex() {
+				return moveRes, fmt.Errorf("diagnostic move response has no valid index")
+			}
 			return moveRes, nil
 		}
 	}
@@ -227,10 +232,11 @@ func consumeMoveResponses(sub *nats.Subscription, handler func(models.MoveData) 
 
 		err = handler(moveRes)
 		if err != nil {
-			log.WithFields(logrus.Fields{
-				"gameId": moveRes.GameId,
-				"index":  moveRes.Index,
-			}).Errorf("Retrying move response after processing error: %v", err)
+			logContext := log.WithField("gameId", moveRes.GameId)
+			if moveRes.Index != nil {
+				logContext = logContext.WithField("index", *moveRes.Index)
+			}
+			logContext.Errorf("Retrying move response after processing error: %v", err)
 			nakErr := msg.NakWithDelay(5 * time.Second)
 			if nakErr != nil {
 				log.Errorf("Error negatively acknowledging move response: %v", nakErr)

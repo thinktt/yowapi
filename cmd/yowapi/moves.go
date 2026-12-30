@@ -20,17 +20,17 @@ func submitMove(c *gin.Context) {
 	}
 
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4096)
-	var request models.MoveSubmission
-	err = c.ShouldBindJSON(&request)
+	var moveReq models.MoveSubmission
+	err = c.ShouldBindJSON(&moveReq)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	index := *request.Index
-	isComputerMove := request.Type == "book" || request.Type == "engine"
+	index := *moveReq.Index
+	isComputerMove := moveReq.Type == "book" || moveReq.Type == "engine"
 
-	game, err := games.GetGame(request.GameId)
+	game, err := games.GetGame(moveReq.GameId)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "unable to load game"})
 		return
@@ -52,14 +52,14 @@ func submitMove(c *gin.Context) {
 		return
 	}
 
-	moveText := request.AlgebraMove
-	if request.CoordinateMove != "" {
+	moveText := moveReq.AlgebraMove
+	if moveReq.CoordinateMove != "" {
 		chessGame, err := games.ParseGame(game)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "unable to parse game"})
 			return
 		}
-		moveText, err = games.GetAlgebraMoveFromChessGame(chessGame, request.CoordinateMove)
+		moveText, err = games.GetAlgebraMoveFromChessGame(chessGame, moveReq.CoordinateMove)
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
@@ -82,34 +82,43 @@ func submitMove(c *gin.Context) {
 		telemetry := models.MoveData{
 			GameId:   game.ID,
 			Index:    index,
-			Type:     request.Type,
+			Type:     moveReq.Type,
 			Platform: "js/wasm",
-			RealTime: request.RealTime,
-			WorkTime: request.WorkTime,
-			SearchID: request.SearchID,
-			Warning:  request.Warning,
+			RealTime: moveReq.RealTime,
+			WorkTime: moveReq.WorkTime,
+			SearchID: moveReq.SearchID,
+			Warning:  moveReq.Warning,
 		}
 		err = db.AddMoveTelemetry(telemetry)
 		if err != nil {
-			logrus.WithField("gameId", request.GameId).WithError(err).Warn("unable to record browser move telemetry")
+			logrus.WithField("gameId", moveReq.GameId).WithError(err).Warn("unable to record browser move telemetry")
 		}
 	}
 
 	c.JSON(http.StatusCreated, gin.H{"message": "move successfully added"})
 }
 
-func getMoveSubmitter(game models.Game2, user string, isComputerMove bool) string {
-	currentPlayer := game.WhitePlayer
-	otherPlayer := game.BlackPlayer
+func getMoveSubmitter(game models.Game2, userID string, isComputerMove bool) string {
+	playerToMove := game.WhitePlayer
+	opponent := game.BlackPlayer
 	if game.TurnColor() == "black" {
-		currentPlayer, otherPlayer = otherPlayer, currentPlayer
+		playerToMove = game.BlackPlayer
+		opponent = game.WhitePlayer
 	}
 
-	if !isComputerMove && currentPlayer.Type != "cmp" && currentPlayer.ID == user {
-		return user
+	isComputerTurn := playerToMove.Type == "cmp"
+	if isComputerMove != isComputerTurn {
+		return ""
 	}
-	if isComputerMove && currentPlayer.Type == "cmp" && otherPlayer.Type != "cmp" && otherPlayer.ID == user {
-		return currentPlayer.ID
+
+	// On a computer turn, the human opponent submits on its behalf
+	submitter := playerToMove
+	if isComputerTurn {
+		submitter = opponent
 	}
-	return ""
+	if submitter.Type == "cmp" || submitter.ID != userID {
+		return ""
+	}
+
+	return playerToMove.ID
 }

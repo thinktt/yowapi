@@ -21,6 +21,7 @@ import (
 	"github.com/thinktt/yowapi/pkg/games"
 	"github.com/thinktt/yowapi/pkg/kingcheck"
 	"github.com/thinktt/yowapi/pkg/models"
+	"github.com/thinktt/yowapi/pkg/moves"
 	"github.com/thinktt/yowapi/pkg/utils"
 	"github.com/thinktt/yowapi/pkg/workers"
 )
@@ -521,7 +522,7 @@ func main() {
 			return
 		}
 
-		err = games.AddMove(id, user, moveData)
+		err = moves.SubmitMove(id, user, moveData)
 		if err != nil {
 			httpErr, ok := err.(*utils.HTTPError)
 			if ok {

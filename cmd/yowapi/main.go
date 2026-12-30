@@ -32,7 +32,7 @@ func main() {
 
 	loadCmps()
 
-	err := workers.Start()
+	err := workers.Start(moves.HandleMoveResponse)
 	if err != nil {
 		fmt.Println("Unable to connect to NATS worker queue:", err)
 		os.Exit(1)

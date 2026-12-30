@@ -1,4 +1,4 @@
-package workers
+package moves
 
 import (
 	"errors"

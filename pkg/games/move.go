@@ -4,101 +4,120 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/notnil/chess"
 	"github.com/thinktt/yowapi/pkg/db"
 	"github.com/thinktt/yowapi/pkg/models"
 	"github.com/thinktt/yowapi/pkg/utils"
 )
 
-// AddMove validates and adds a move to the game, and then triggers an event
-// message that moves were added, it returns cutsom HTTPErrors so errors can
-// play nicely with an http routers
-func AddMove(id string, userID string, moveData models.MoveData2) error {
+// AddMove validates a turn and returns the saved game and whether a move was played.
+func AddMove(playerID string, moveData models.MoveData) (models.Game2, bool, error) {
+	id := moveData.GameId
 	unlock := lockGame(id)
 	defer unlock()
 
 	game, err := db.GetGame2(id)
 	if err != nil {
-		return utils.NewHTTPError(
+		return models.Game2{}, false, utils.NewHTTPError(
 			http.StatusInternalServerError, "DB Error: "+err.Error())
 	}
 	if game.ID == "" {
-		return utils.NewHTTPError(
+		return models.Game2{}, false, utils.NewHTTPError(
 			http.StatusNotFound,
 			fmt.Sprintf("no game found for id %s", id))
 	}
 
 	//check that game is still live
 	if game.Winner != "pending" {
-		return utils.NewHTTPError(
+		return models.Game2{}, false, utils.NewHTTPError(
 			http.StatusBadRequest, "no moves allowed, game is finished")
 	}
 
 	// check if user is playing this game
-	if !game.HasPlayer(userID) {
-		return utils.NewHTTPError(http.StatusBadRequest, "not your game")
+	if !game.HasPlayer(playerID) {
+		return models.Game2{}, false, utils.NewHTTPError(http.StatusBadRequest, "not your game")
 	}
 
 	// check if the move is at valid index
 	if len(game.MoveList) != moveData.Index {
-		return utils.NewHTTPError(http.StatusBadRequest,
+		return models.Game2{}, false, utils.NewHTTPError(http.StatusBadRequest,
 			fmt.Sprintf("invalid move index, next move index is %d", len(game.MoveList)))
 	}
 
 	// check if it is this user's turn
-	if !game.IsUsersTurn(userID) {
-		return utils.NewHTTPError(http.StatusBadRequest, "not your turn")
+	if !game.IsUsersTurn(playerID) {
+		return models.Game2{}, false, utils.NewHTTPError(http.StatusBadRequest, "not your turn")
 	}
 
 	// parse the db game into chessGame object
 	chessGame, err := ParseGame(game)
 	if err != nil {
-		return utils.NewHTTPError(
+		return models.Game2{}, false, utils.NewHTTPError(
 			http.StatusInternalServerError, "Error parsing db game for this move: "+err.Error())
 	}
 
-	// attempt to add the move to chessGame
-	err = chessGame.MoveStr(moveData.Move)
+	move := moveData.AlgebraMove
+	if moveData.CoordinateMove != "" {
+		move = moveData.CoordinateMove
+		chess.UseNotation(chess.UCINotation{})(chessGame)
+	}
+	err = chessGame.MoveStr(move)
 	if err != nil {
-		return utils.NewHTTPError(http.StatusBadRequest,
-			fmt.Sprintf("Ivalid move: %s", err.Error()))
+		return models.Game2{}, false, utils.NewHTTPError(http.StatusBadRequest,
+			fmt.Sprintf("Invalid move: %s", err.Error()))
 	}
 
 	// get proper last move, trusting chess lib, keeps db notation clean
+	chess.UseNotation(chess.AlgebraicNotation{})(chessGame)
 	properMove, err := GetProperLastMove(chessGame)
 	if err != nil {
-		return utils.NewHTTPError(http.StatusInternalServerError,
+		return models.Game2{}, false, utils.NewHTTPError(http.StatusInternalServerError,
 			fmt.Sprintf("Error parsing last move: %s", err.Error()))
 	}
 
-	// check if new move has changed the game status
-	winner, method := GetGameStatus(chessGame)
-
-	// choose db update method based on what needs to be updated
-	if winner == "pending" {
-		// game is in progress
-		_, err = db.CreateMove(id, properMove, game.TurnColor())
-	} else {
-		// game is over
-		_, err = db.UpdateGame(id, properMove, winner, method)
-
-		// hack for now, since game is finished mirror it on lichess and update the
-		// lichessID. lichess stuff should be moved to a lichess bot service later
-		// this is currently in the move, draw and resign func
-		game, err := db.GetGame2(id)
-		if err != nil {
-			fmt.Printf("error mirroring %s to lichess %s", game.ID, err.Error())
-		}
-		_, err = CreateLichessGame(game)
-		if err != nil {
-			fmt.Printf("error mirroring %s to lichess %s", game.ID, err.Error())
-		}
+	playerColor := game.TurnColor()
+	opponentWillDraw := game.BlackWillDraw
+	if playerColor == "black" {
+		opponentWillDraw = game.WhiteWillDraw
 	}
+
+	// A mutual draw ends the game without playing the submitted move
+	if moveData.WillAcceptDraw && opponentWillDraw {
+		result, err := db.DrawGame(id, "mutual")
+		if err != nil {
+			return models.Game2{}, false, utils.NewHTTPError(http.StatusInternalServerError, "DB Error: "+err.Error())
+		}
+		if result.MatchedCount == 0 {
+			return models.Game2{}, false, utils.NewHTTPError(http.StatusBadRequest, "game is no longer pending")
+		}
+		game.Winner = "draw"
+		game.Method = "mutual"
+		game = mirrorFinishedMoveGame(game)
+		return game, false, nil
+	}
+
+	game.Winner, game.Method = GetGameStatus(chessGame)
+	game, err = db.SaveMove(game, properMove, moveData.WillAcceptDraw)
 	if err != nil {
-		err = utils.NewHTTPError(http.StatusInternalServerError, "DB Error: "+err.Error())
-		return err
+		return models.Game2{}, false, utils.NewHTTPError(http.StatusInternalServerError, "DB Error: "+err.Error())
+	}
+	if game.ID == "" {
+		return models.Game2{}, false, utils.NewHTTPError(http.StatusBadRequest, "game changed before the move was saved")
 	}
 
-	PublishGameUpdates(game.ID)
+	if game.Winner != "pending" {
+		game = mirrorFinishedMoveGame(game)
+	}
 
-	return nil
+	return game, true, nil
+}
+
+func mirrorFinishedMoveGame(game models.Game2) models.Game2 {
+	lichessInfo, err := CreateLichessGame(game)
+	if err != nil {
+		fmt.Printf("error mirroring %s to lichess %s", game.ID, err.Error())
+		return game
+	}
+	game.LichessID = lichessInfo.ID
+	return game
 }

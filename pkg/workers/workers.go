@@ -32,30 +32,7 @@ func GetDiagnosticMove(moveReq models.MoveReq) (models.MoveData, error) {
 	return moveResponse, nil
 }
 
-func RequestMove(game models.Game2) error {
-
-	// the game is over, get out of here
-	if game.Winner != "pending" {
-		return nil
-	}
-
-	// look for any cmp playing this game
-	var cmpName string
-	var workerTag string
-	if game.TurnColor() == "white" && game.WhitePlayer.Type == "cmp" {
-		cmpName = game.WhitePlayer.ID
-		workerTag = game.WhitePlayer.WorkerTag
-	}
-	if game.TurnColor() == "black" && game.BlackPlayer.Type == "cmp" {
-		cmpName = game.BlackPlayer.ID
-		workerTag = game.BlackPlayer.WorkerTag
-	}
-
-	// no cmp found for this turn, nothing needs to be done
-	if cmpName == "" {
-		return nil
-	}
-
+func RequestMove(game models.Game2, cmpName, workerTag string) error {
 	chessGame, err := games.ParseGame(game)
 	if err != nil {
 		return fmt.Errorf("parse game for engine move: %w", err)

@@ -16,38 +16,26 @@ import (
 	"github.com/thinktt/yowapi/pkg/models"
 )
 
-var requestWorkerMove func(models.Game2) error
-
-// Start registers the function used to request a worker move.
-func Start(requestMove func(models.Game2) error) {
-	requestWorkerMove = requestMove
-}
-
 // GetGame loads a game by ID for callers in the game flow.
 func GetGame(gameID string) (models.Game2, error) {
 	return db.GetGame2(gameID)
 }
 
-// PublishGameUPdates takes a game ID and gets that game from the DB and then
-// derives the gameUpdate from the game and publishes the update to the streams
+// PublishGameUpdates reloads the game before publishing a game action.
 func PublishGameUpdates(gameID string) error {
-
 	game, err := db.GetGame2(gameID)
 	if err != nil {
 		return err
 	}
 
-	gameUpdate := GetGameUpdate(game)
+	PublishGameUpdate(game)
+	return nil
+}
 
+func PublishGameUpdate(game models.Game2) {
+	gameUpdate := GetGameUpdate(game)
 	jsonData, _ := json.Marshal(gameUpdate)
 	events.Pub.PublishMessage(game.ID, string(jsonData))
-
-	err = requestWorkerMove(game)
-	if err != nil {
-		return fmt.Errorf("request worker move: %w", err)
-	}
-
-	return nil
 }
 
 func GetGameUpdate(game models.Game2) models.Game2MutableFields {
@@ -67,7 +55,7 @@ func GetGameUpdate(game models.Game2) models.Game2MutableFields {
 		ID:            game.ID,
 		LichessID:     lichessID,
 		LastMoveAt:    game.LastMoveAt,
-		Moves:         game.Moves,
+		Moves:         strings.Join(game.MoveList, " "),
 		Winner:        winner,
 		Method:        method,
 		WhiteWillDraw: game.WhiteWillDraw,

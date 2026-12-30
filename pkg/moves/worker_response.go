@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/sirupsen/logrus"
-	"github.com/thinktt/yowapi/pkg/db"
 	"github.com/thinktt/yowapi/pkg/events"
 	"github.com/thinktt/yowapi/pkg/games"
 	"github.com/thinktt/yowapi/pkg/models"
@@ -57,39 +56,19 @@ func HandleMoveResponse(moveResponse models.MoveData) error {
 		return nil
 	}
 
-	move, err = getEngineMove(game, move)
-	if err != nil {
-		log.WithError(err).Error("cannot normalize engine move")
-		return nil
+	if isCoordinateMove(move) {
+		moveResponse.CoordinateMove = move
+	} else {
+		moveResponse.CoordinateMove = ""
+		moveResponse.AlgebraMove = move
 	}
-
-	if moveResponse.WillAcceptDraw {
-		err = games.OfferDraw(game.ID, cmpName, game.TurnColor())
-		if err != nil {
-			if isRetryableMoveResponseError(err) {
-				return err
-			}
-			log.WithError(err).Error("discarding invalid engine draw offer")
-			return nil
-		}
-	}
-
-	moveData := models.MoveData2{
-		Index: moveResponse.Index,
-		Move:  move,
-	}
-	err = SubmitMove(game.ID, cmpName, moveData)
+	err = SubmitMove(cmpName, moveResponse)
 	if err != nil {
 		if isRetryableMoveResponseError(err) {
 			return err
 		}
 		log.WithError(err).Error("discarding invalid engine move response")
 		return nil
-	}
-
-	err = db.AddMoveTelemetry(moveResponse)
-	if err != nil {
-		log.WithError(err).Warn("unable to record accepted move telemetry")
 	}
 
 	return nil
@@ -146,19 +125,6 @@ func publishEngineResponseEvent(event string, response models.MoveData, message 
 		return
 	}
 	events.Pub.PublishEvent(response.GameId, event, string(data))
-}
-
-func getEngineMove(game models.Game2, move string) (string, error) {
-	if !isCoordinateMove(move) {
-		return move, nil
-	}
-
-	chessGame, err := games.ParseGame(game)
-	if err != nil {
-		return "", err
-	}
-
-	return games.GetAlgebraMoveFromChessGame(chessGame, move)
 }
 
 func isCoordinateMove(move string) bool {

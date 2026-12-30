@@ -32,13 +32,11 @@ func main() {
 
 	loadCmps()
 
-	err := workers.Start(moves.HandleMoveResponse)
+	err := moves.Start()
 	if err != nil {
-		fmt.Println("Unable to connect to NATS worker queue:", err)
+		fmt.Println("Unable to start move orchestration:", err)
 		os.Exit(1)
 	}
-
-	games.Start(workers.RequestMove)
 
 	config := cors.DefaultConfig()
 	config.AllowAllOrigins = true
@@ -504,8 +502,10 @@ func main() {
 
 		c.JSON(http.StatusOK, game)
 
-		games.PublishGameUpdates(game.ID)
+		moves.PublishAndRequestMove(game)
 	})
+
+	r.POST("/moves", submitMove)
 
 	r.POST("/games2/:id/moves", func(c *gin.Context) {
 		id := c.Param("id")
@@ -522,7 +522,13 @@ func main() {
 			return
 		}
 
-		err = moves.SubmitMove(id, user, moveData)
+		move := models.MoveData{
+			GameId:      id,
+			Index:       moveData.Index,
+			AlgebraMove: moveData.Move,
+			Type:        "user",
+		}
+		err = moves.SubmitMove(user, move)
 		if err != nil {
 			httpErr, ok := err.(*utils.HTTPError)
 			if ok {
@@ -683,7 +689,7 @@ func main() {
 		}
 
 		// Re-publish from the stored position so the normal CMP turn handler runs again.
-		if err := games.PublishGameUpdates(id); err != nil {
+		if err := moves.PublishAndRequestMove(game); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "starting engine move: " + err.Error()})
 			return
 		}

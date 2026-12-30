@@ -52,9 +52,13 @@ func OfferDraw(id, userID, color string) error {
 
 	if opponentWillDraw {
 		// draw the game
-		_, err = db.DrawGame(id, "mutual")
+		result, err := db.DrawGame(id, "mutual")
 		if err != nil {
 			return utils.NewHTTPError(http.StatusInternalServerError, "DB Error: "+err.Error())
+		}
+
+		if result.MatchedCount == 0 {
+			return utils.NewHTTPError(http.StatusBadRequest, "game is no longer pending")
 		}
 
 		// hack for now, since game is finished mirror it on lichess and update the
@@ -84,6 +88,9 @@ func OfferDraw(id, userID, color string) error {
 }
 
 func ClearDrawOffer(id, userID, color string) error {
+	unlock := lockGame(id)
+	defer unlock()
+
 	// get the current game from the DB
 	game, err := db.GetGame2(id)
 	if err != nil {

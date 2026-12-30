@@ -134,45 +134,48 @@ func DeleteGame2(id string) (*mongo.DeleteResult, error) {
 	return gamesCollection.DeleteOne(context.Background(), filter)
 }
 
-func CreateMove(gameID, move, userColor string) (*mongo.UpdateResult, error) {
+func SaveMove(game models.Game2, move string, willAcceptDraw bool) (models.Game2, error) {
 	gamesCollection := yowDatabase.Collection("games2")
 
-	// when we create a move we also clear any draws offers of the opponent
-	opponentDrawField := "whiteWillDraw"
-	if userColor == "white" {
-		opponentDrawField = "blackWillDraw"
+	moveList := bson.M{"$ifNull": bson.A{"$moveList", bson.A{}}}
+	moveCount := bson.M{"$size": moveList}
+	filter := bson.M{
+		"id":     game.ID,
+		"winner": "pending",
+		"$expr":  bson.M{"$eq": bson.A{moveCount, len(game.MoveList)}},
 	}
 
-	filter := bson.M{"id": gameID}
+	set := bson.M{"lastMoveAt": time.Now().UnixMilli()}
+	color := game.TurnColor()
+	if game.Winner == "pending" {
+		opponentColor := "black"
+		if color == "black" {
+			opponentColor = "white"
+		}
+		set[opponentColor+"WillDraw"] = false
+	} else {
+		set["winner"] = game.Winner
+		set["method"] = game.Method
+	}
+	if willAcceptDraw {
+		set[color+"WillDraw"] = true
+	}
+
 	update := bson.M{
-		"$push": bson.M{
-			"moveList": move,
-		},
-		"$set": bson.M{
-			"lastMoveAt":      time.Now().UnixMilli(),
-			opponentDrawField: false,
-		},
+		"$push": bson.M{"moveList": move},
+		"$set":  set,
 	}
-
-	return gamesCollection.UpdateOne(context.Background(), filter, update)
-}
-
-func UpdateGame(gameID, move, winner, method string) (*mongo.UpdateResult, error) {
-	gamesCollection := yowDatabase.Collection("games2")
-
-	filter := bson.M{"id": gameID}
-	update := bson.M{
-		"$push": bson.M{
-			"moveList": move,
-		},
-		"$set": bson.M{
-			"lastMoveAt": time.Now().UnixMilli(),
-			"winner":     winner,
-			"method":     method,
-		},
+	options := options.FindOneAndUpdate().SetReturnDocument(options.After)
+	var updatedGame models.Game2
+	err := gamesCollection.FindOneAndUpdate(context.Background(), filter, update, options).Decode(&updatedGame)
+	if err == mongo.ErrNoDocuments {
+		return models.Game2{}, nil
 	}
-
-	return gamesCollection.UpdateOne(context.Background(), filter, update)
+	if err != nil {
+		return models.Game2{}, err
+	}
+	updatedGame.Moves = strings.Join(updatedGame.MoveList, " ")
+	return updatedGame, nil
 }
 
 func UpdateWillDraw(gameID, color string, state bool) (*mongo.UpdateResult, error) {
@@ -200,7 +203,7 @@ func UpdateWillDraw(gameID, color string, state bool) (*mongo.UpdateResult, erro
 func DrawGame(gameID string, method string) (*mongo.UpdateResult, error) {
 	gamesCollection := yowDatabase.Collection("games2")
 
-	filter := bson.M{"id": gameID}
+	filter := bson.M{"id": gameID, "winner": "pending"}
 	update := bson.M{
 		"$set": bson.M{
 			"winner": "draw",

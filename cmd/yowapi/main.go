@@ -576,9 +576,9 @@ func main() {
 
 		c.JSON(http.StatusOK, game)
 
-		updatedGame, err := games.PublishGameUpdates(game.ID)
+		_, err = games.PublishGameUpdates(game.ID)
 		if err == nil && !newGame.ShouldSkipServerMove {
-			workers.RequestMove(updatedGame)
+			workers.RequestMove(game)
 		}
 	})
 
@@ -758,13 +758,13 @@ func main() {
 			return
 		}
 
-		updatedGame, err := games.PublishGameUpdates(id)
+		_, err = games.PublishGameUpdates(id)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "publishing game update: " + err.Error()})
 			return
 		}
 
-		err = workers.RequestMove(updatedGame)
+		err = workers.RequestMove(game)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "starting engine move: " + err.Error()})
 			return

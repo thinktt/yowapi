@@ -143,7 +143,7 @@ type GameMove struct {
 type BrowserMove struct {
 	GameId         string  `json:"gameId" binding:"required"`
 	Index          *int    `json:"index" binding:"required,min=0"`
-	Type           string  `json:"type" binding:"required,oneof=user book engine"`
+	Type           string  `json:"type" binding:"required,oneof=book engine"`
 	AlgebraMove    string  `json:"algebraMove,omitempty" binding:"required_without=CoordinateMove"`
 	CoordinateMove string  `json:"coordinateMove,omitempty" binding:"required_without=AlgebraMove"`
 	RealTime       *int64  `json:"realTime,omitempty" binding:"omitempty,min=0,max=2147483647"`

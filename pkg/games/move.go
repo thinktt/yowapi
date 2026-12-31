@@ -92,6 +92,8 @@ func AddMove(id string, userID string, moveData models.GameMove) error {
 		return fmt.Errorf("%w: save move: %w", ErrMoveStorage, err)
 	}
 
+	// This is the only caller that needs the game returned by PublishGameUpdates
+	// Refactor PublishGameUpdates later so publishing does not need to return the game
 	updatedGame, err := PublishGameUpdates(game.ID)
 	if err == nil && !moveData.ShouldSkipServerMove {
 		requestWorkerMove(updatedGame)

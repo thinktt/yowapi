@@ -31,6 +31,7 @@ type Settings struct {
 	KingIsRequired bool `bson:"kingIsRequired" json:"kingIsRequired"`
 }
 
+// MoveReq asks a worker to calculate a move.
 type MoveReq struct {
 	Moves            []string `json:"moves" binding:"required,dive,alphanum,min=4,max=5"`
 	CmpName          string   `json:"cmpName" binding:"required,max=15"`
@@ -108,7 +109,8 @@ type Cmp struct {
 //   "engineMove": "d4f5"
 // }
 
-type MoveData struct {
+// MoveRes is the worker reply to a move request.
+type MoveRes struct {
 	Index          int     `json:"index"`
 	Depth          int     `json:"depth,omitempty"`
 	Eval           int     `json:"eval,omitempty"`
@@ -128,6 +130,11 @@ type MoveData struct {
 	IsDiagnostic   bool    `json:"-"`
 	// TimeForMove    int    `json:"timeForMove"`
 	// EngineMove     string `json:"engineMove"`
+}
+
+type GameMove struct {
+	Index int    `json:"index"`
+	Move  string `json:"move" binding:"required"`
 }
 
 // 10003   +27    205   2205499 e4 dxc2 Qxc2 e5 f4 exf4 d4 Bd6 Nf3 Nf6 Ne5 c5

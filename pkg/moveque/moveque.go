@@ -94,8 +94,8 @@ func init() {
 
 // GetDiagnosticMove sends a test move to a worker and waits for the response.
 // It listens for the response directly instead of using the normal consumer.
-func GetDiagnosticMove(moveReq models.MoveReq) (models.MoveData, error) {
-	moveRes := models.MoveData{}
+func GetDiagnosticMove(moveReq models.MoveReq) (models.MoveRes, error) {
+	moveRes := models.MoveRes{}
 	moveReq, data, err := prepareMoveRequest(moveReq)
 	if err != nil {
 		return moveRes, err
@@ -145,7 +145,7 @@ func PushMove(moveReq models.MoveReq) error {
 }
 
 // StartMoveResponseConsumer starts this API's durable response consumer.
-func StartMoveResponseConsumer(handler func(models.MoveData) error) error {
+func StartMoveResponseConsumer(handler func(models.MoveRes) error) error {
 	log.WithFields(logrus.Fields{
 		"consumer": responseConsumerName,
 		"subject":  responseSubject,
@@ -201,7 +201,7 @@ func ensureStream(js nats.JetStreamContext, name string, subjects []string) erro
 	return err
 }
 
-func consumeMoveResponses(sub *nats.Subscription, handler func(models.MoveData) error) {
+func consumeMoveResponses(sub *nats.Subscription, handler func(models.MoveRes) error) {
 	for {
 		msgs, err := sub.Fetch(1, nats.MaxWait(time.Second))
 		if err == nats.ErrTimeout {
@@ -214,7 +214,7 @@ func consumeMoveResponses(sub *nats.Subscription, handler func(models.MoveData) 
 		}
 
 		msg := msgs[0]
-		var moveRes models.MoveData
+		var moveRes models.MoveRes
 		err = json.Unmarshal(msg.Data, &moveRes)
 		if err != nil {
 			log.Errorf("Discarding malformed move response: %v", err)

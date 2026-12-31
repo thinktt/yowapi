@@ -98,8 +98,3 @@ type Game2MutableFields struct {
 // DrawType   string `json:"drawType" bson:"drawType,omitempty" binding:"required,oneof=mutual fifty stalemate material"`
 // LichessID   string   `json:"lichessId" bson:"lichessId"  binding:"alphanum,min=8,max=8"`
 // MoveList    []string `json:"moveList,omitempty" bson:"moveList"`
-
-type MoveData2 struct {
-	Index int    `json:"index"`
-	Move  string `json:"move" binding:"required"`
-}

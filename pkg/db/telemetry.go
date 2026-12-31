@@ -31,7 +31,7 @@ var moveTelemetryIndex struct {
 	isReady bool
 }
 
-func AddMoveTelemetry(moveResponse models.MoveData) error {
+func AddMoveTelemetry(moveResponse models.MoveRes) error {
 	// Bound telemetry work so a storage failure doesn't hold up the response queue
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()

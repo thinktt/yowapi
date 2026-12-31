@@ -21,7 +21,7 @@ func Start() error {
 	return moveque.StartMoveResponseConsumer(HandleMoveResponse)
 }
 
-func GetDiagnosticMove(moveReq models.MoveReq) (models.MoveData, error) {
+func GetDiagnosticMove(moveReq models.MoveReq) (models.MoveRes, error) {
 	moveResponse, err := moveque.GetDiagnosticMove(moveReq)
 	if err != nil || moveResponse.Err != nil {
 		return moveResponse, err
@@ -93,7 +93,7 @@ func RequestMove(game models.Game2) error {
 
 // HandleMoveResponse handles the engine-specific response details, then
 // hands the move to the normal game move path.
-func HandleMoveResponse(moveResponse models.MoveData) error {
+func HandleMoveResponse(moveResponse models.MoveRes) error {
 	log := logrus.WithFields(logrus.Fields{
 		"gameId":    moveResponse.GameId,
 		"index":     moveResponse.Index,
@@ -149,7 +149,7 @@ func HandleMoveResponse(moveResponse models.MoveData) error {
 		}
 	}
 
-	moveData := models.MoveData2{
+	moveData := models.GameMove{
 		Index: moveResponse.Index,
 		Move:  move,
 	}
@@ -170,7 +170,7 @@ func HandleMoveResponse(moveResponse models.MoveData) error {
 	return nil
 }
 
-func getMoveFromEngineResponse(moveResponse models.MoveData, log *logrus.Entry) (string, error) {
+func getMoveFromEngineResponse(moveResponse models.MoveRes, log *logrus.Entry) (string, error) {
 	if moveResponse.GameId == "" {
 		return "", fmt.Errorf("move response has no game ID")
 	}
@@ -207,7 +207,7 @@ type engineResponseEvent struct {
 	Timestamp int64  `json:"timestamp"`
 }
 
-func publishEngineResponseEvent(event string, response models.MoveData, message string) {
+func publishEngineResponseEvent(event string, response models.MoveRes, message string) {
 	payload := engineResponseEvent{
 		GameID:    response.GameId,
 		Index:     response.Index,

@@ -12,7 +12,7 @@ import (
 // AddMove validates and adds a move to the game, and then triggers an event
 // message that moves were added, it returns cutsom HTTPErrors so errors can
 // play nicely with an http routers
-func AddMove(id string, userID string, moveData models.MoveData2) error {
+func AddMove(id string, userID string, moveData models.GameMove) error {
 	unlock := lockGame(id)
 	defer unlock()
 

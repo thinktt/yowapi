@@ -41,7 +41,7 @@ func TestGetAlgebraMoveFromFreshGameAcceptsCoordinateBookMove(t *testing.T) {
 }
 
 func TestGetMoveFromEngineResponsePrefersCoordinateMove(t *testing.T) {
-	response := models.MoveData{
+	response := models.MoveRes{
 		GameId:         "test-game",
 		Index:          3,
 		WorkerTag:      "kingWC",
@@ -59,7 +59,7 @@ func TestGetMoveFromEngineResponsePrefersCoordinateMove(t *testing.T) {
 }
 
 func TestGetMoveFromEngineResponseDoesNotChangeCoordinatePromotion(t *testing.T) {
-	response := models.MoveData{
+	response := models.MoveRes{
 		GameId:         "test-game",
 		CoordinateMove: "e7e8Q",
 	}
@@ -74,7 +74,7 @@ func TestGetMoveFromEngineResponseDoesNotChangeCoordinatePromotion(t *testing.T)
 }
 
 func TestGetMoveFromEngineResponseSupportsLegacyAlgebraMove(t *testing.T) {
-	response := models.MoveData{
+	response := models.MoveRes{
 		GameId:      "test-game",
 		Index:       3,
 		WorkerTag:   "kingWC",
@@ -91,7 +91,7 @@ func TestGetMoveFromEngineResponseSupportsLegacyAlgebraMove(t *testing.T) {
 }
 
 func TestGetMoveFromEngineResponseRejectsMissingMove(t *testing.T) {
-	response := models.MoveData{GameId: "test-game"}
+	response := models.MoveRes{GameId: "test-game"}
 
 	_, err := getMoveFromEngineResponse(response, logrus.NewEntry(logrus.New()))
 	if err == nil {

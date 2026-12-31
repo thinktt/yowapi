@@ -509,7 +509,7 @@ func main() {
 	r.POST("/games2/:id/moves", func(c *gin.Context) {
 		id := c.Param("id")
 
-		var moveData models.MoveData2
+		var moveData models.GameMove
 		if err := c.ShouldBindJSON(&moveData); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return

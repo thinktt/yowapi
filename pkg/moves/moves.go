@@ -1,6 +1,8 @@
 package moves
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/sirupsen/logrus"
@@ -11,25 +13,30 @@ import (
 	"github.com/thinktt/yowapi/pkg/workers"
 )
 
+var (
+	ErrInvalidMove  = errors.New("invalid move submission")
+	ErrGameNotFound = errors.New("game not found")
+)
+
 func SubmitMove(game models.Game2, moveRes models.MoveRes) error {
 	player := game.WhitePlayer
 	if game.TurnColor() == "black" {
 		player = game.BlackPlayer
 	}
 	if player.Type != "cmp" {
-		return utils.NewHTTPError(http.StatusBadRequest, "it is not the computer's turn")
+		return fmt.Errorf("%w: it is not the computer's turn", ErrInvalidMove)
 	}
 
 	log := logrus.WithField("gameId", game.ID)
 
 	move, err := workers.GetMoveFromEngineResponse(moveRes, log)
 	if err != nil {
-		return utils.NewHTTPError(http.StatusBadRequest, err.Error())
+		return fmt.Errorf("%w: %v", ErrInvalidMove, err)
 	}
 
 	move, err = workers.GetEngineMove(game, move)
 	if err != nil {
-		return utils.NewHTTPError(http.StatusBadRequest, err.Error())
+		return fmt.Errorf("%w: %v", ErrInvalidMove, err)
 	}
 
 	gameMove := models.GameMove{
@@ -37,6 +44,18 @@ func SubmitMove(game models.Game2, moveRes models.MoveRes) error {
 		Move:  move,
 	}
 	err = games.AddMove(game.ID, player.ID, gameMove)
+	// Translate legacy game errors before returning to the caller
+	var gameErr *utils.HTTPError
+	if errors.As(err, &gameErr) {
+		switch gameErr.StatusCode {
+		case http.StatusBadRequest:
+			return fmt.Errorf("%w: %s", ErrInvalidMove, gameErr.Message)
+		case http.StatusNotFound:
+			return ErrGameNotFound
+		default:
+			return errors.New(gameErr.Message)
+		}
+	}
 	if err != nil {
 		return err
 	}

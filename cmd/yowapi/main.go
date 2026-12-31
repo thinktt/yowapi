@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -458,18 +459,20 @@ func main() {
 		}
 
 		err = moves.SubmitMove(game, moveData)
-		if err == nil {
-			c.JSON(http.StatusCreated, gin.H{"message": "move successfully added"})
+		if err != nil && errors.Is(err, moves.ErrInvalidMove) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if err != nil && errors.Is(err, moves.ErrGameNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
 
-		httpErr, ok := err.(*utils.HTTPError)
-		if ok {
-			c.JSON(httpErr.StatusCode, gin.H{"error": httpErr.Message})
-			return
-		}
-
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusCreated, gin.H{"message": "move successfully added"})
 	})
 
 	r.POST("/games2", func(c *gin.Context) {

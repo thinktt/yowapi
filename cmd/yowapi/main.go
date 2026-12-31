@@ -459,11 +459,11 @@ func main() {
 		}
 
 		err = moves.SubmitMove(game, moveData)
-		if err != nil && errors.Is(err, moves.ErrInvalidMove) {
+		if err != nil && errors.Is(err, games.ErrInvalidMove) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err != nil && errors.Is(err, moves.ErrGameNotFound) {
+		if err != nil && errors.Is(err, games.ErrGameNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
 			return
 		}
@@ -595,14 +595,15 @@ func main() {
 		}
 
 		err = games.AddMove(id, user, moveData)
+		if err != nil && errors.Is(err, games.ErrInvalidMove) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if err != nil && errors.Is(err, games.ErrGameNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
 		if err != nil {
-			httpErr, ok := err.(*utils.HTTPError)
-			if ok {
-				c.JSON(httpErr.StatusCode, gin.H{"error": httpErr.Message})
-				return
-			}
-
-			// for some reason we weren't able to type cast to the HTTPError type
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}

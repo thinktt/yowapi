@@ -155,7 +155,7 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 	}
 	err = games.AddMove(game.ID, cmpName, moveData)
 	if err != nil {
-		if isRetryableMoveResponseError(err) {
+		if errors.Is(err, games.ErrMoveStorage) {
 			return err
 		}
 		log.WithError(err).Error("discarding invalid engine move response")

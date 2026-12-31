@@ -100,7 +100,7 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 		"workerTag": moveResponse.WorkerTag,
 	})
 
-	move, err := getMoveFromEngineResponse(moveResponse, log)
+	move, err := GetMoveFromEngineResponse(moveResponse, log)
 	if err != nil {
 		log.WithError(err).Error("discarding malformed worker move response")
 		return nil
@@ -132,7 +132,7 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 		return nil
 	}
 
-	move, err = getEngineMove(game, move)
+	move, err = GetEngineMove(game, move)
 	if err != nil {
 		log.WithError(err).Error("cannot normalize engine move")
 		return nil
@@ -154,10 +154,10 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 		Move:  move,
 	}
 	err = games.AddMove(game.ID, cmpName, moveData)
+	if err != nil && errors.Is(err, games.ErrMoveStorage) {
+		return err
+	}
 	if err != nil {
-		if isRetryableMoveResponseError(err) {
-			return err
-		}
 		log.WithError(err).Error("discarding invalid engine move response")
 		return nil
 	}
@@ -170,7 +170,7 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 	return nil
 }
 
-func getMoveFromEngineResponse(moveResponse models.MoveRes, log *logrus.Entry) (string, error) {
+func GetMoveFromEngineResponse(moveResponse models.MoveRes, log *logrus.Entry) (string, error) {
 	if moveResponse.GameId == "" {
 		return "", fmt.Errorf("move response has no game ID")
 	}
@@ -223,7 +223,7 @@ func publishEngineResponseEvent(event string, response models.MoveRes, message s
 	events.Pub.PublishEvent(response.GameId, event, string(data))
 }
 
-func getEngineMove(game models.Game2, move string) (string, error) {
+func GetEngineMove(game models.Game2, move string) (string, error) {
 	if !isCoordinateMove(move) {
 		return move, nil
 	}

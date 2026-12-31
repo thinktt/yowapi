@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -21,6 +22,7 @@ import (
 	"github.com/thinktt/yowapi/pkg/games"
 	"github.com/thinktt/yowapi/pkg/kingcheck"
 	"github.com/thinktt/yowapi/pkg/models"
+	"github.com/thinktt/yowapi/pkg/moves"
 	"github.com/thinktt/yowapi/pkg/utils"
 	"github.com/thinktt/yowapi/pkg/workers"
 )
@@ -402,6 +404,77 @@ func main() {
 
 	r.Use(Auth())
 
+	r.POST("/moves", func(c *gin.Context) {
+		user, err := GetUser(c)
+		if err != nil || user == "" {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "sign in to submit a move"})
+			return
+		}
+
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4096)
+		var moveReq models.BrowserMove
+		err = c.ShouldBindJSON(&moveReq)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		index := *moveReq.Index
+		isComputerMove := moveReq.Type == "book" || moveReq.Type == "engine"
+
+		game, err := games.GetGame(moveReq.GameId)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "unable to load game"})
+			return
+		}
+		if game.ID == "" {
+			c.JSON(http.StatusNotFound, gin.H{"error": "game not found"})
+			return
+		}
+
+		if !game.HasPlayer(user) {
+			c.JSON(http.StatusForbidden, gin.H{"error": "user is not a player in this game"})
+			return
+		}
+
+		if index != len(game.MoveList) {
+			message := fmt.Sprintf("invalid move index, next move index is %d", len(game.MoveList))
+			c.JSON(http.StatusBadRequest, gin.H{"error": message})
+			return
+		}
+
+		moveData := models.MoveRes{
+			GameId:         game.ID,
+			Index:          index,
+			Type:           moveReq.Type,
+			AlgebraMove:    moveReq.AlgebraMove,
+			CoordinateMove: moveReq.CoordinateMove,
+			RealTime:       moveReq.RealTime,
+			WorkTime:       moveReq.WorkTime,
+			SearchID:       moveReq.SearchID,
+			Warning:        moveReq.Warning,
+		}
+		if isComputerMove {
+			moveData.Platform = "js/wasm"
+		}
+
+		err = moves.SubmitMove(game, moveData)
+		if err != nil && errors.Is(err, games.ErrInvalidMove) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if err != nil && errors.Is(err, games.ErrGameNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusCreated, gin.H{"message": "move successfully added"})
+	})
+
 	r.POST("/games2", func(c *gin.Context) {
 		var newGame models.Game2New
 
@@ -503,7 +576,10 @@ func main() {
 
 		c.JSON(http.StatusOK, game)
 
-		games.PublishGameUpdates(game.ID)
+		_, err = games.PublishGameUpdates(game.ID)
+		if err == nil && !newGame.ShouldSkipServerMove {
+			workers.RequestMove(game)
+		}
 	})
 
 	r.POST("/games2/:id/moves", func(c *gin.Context) {
@@ -522,14 +598,15 @@ func main() {
 		}
 
 		err = games.AddMove(id, user, moveData)
+		if err != nil && errors.Is(err, games.ErrInvalidMove) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if err != nil && errors.Is(err, games.ErrGameNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
 		if err != nil {
-			httpErr, ok := err.(*utils.HTTPError)
-			if ok {
-				c.JSON(httpErr.StatusCode, gin.H{"error": httpErr.Message})
-				return
-			}
-
-			// for some reason we weren't able to type cast to the HTTPError type
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
@@ -681,8 +758,14 @@ func main() {
 			return
 		}
 
-		// Re-publish from the stored position so the normal CMP turn handler runs again.
-		if err := games.PublishGameUpdates(id); err != nil {
+		_, err = games.PublishGameUpdates(id)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "publishing game update: " + err.Error()})
+			return
+		}
+
+		err = workers.RequestMove(game)
+		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "starting engine move: " + err.Error()})
 			return
 		}

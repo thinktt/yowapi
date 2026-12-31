@@ -49,7 +49,7 @@ func TestGetMoveFromEngineResponsePrefersCoordinateMove(t *testing.T) {
 		AlgebraMove:    "d4",
 	}
 
-	move, err := getMoveFromEngineResponse(response, logrus.NewEntry(logrus.New()))
+	move, err := GetMoveFromEngineResponse(response, logrus.NewEntry(logrus.New()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestGetMoveFromEngineResponseDoesNotChangeCoordinatePromotion(t *testing.T)
 		CoordinateMove: "e7e8Q",
 	}
 
-	move, err := getMoveFromEngineResponse(response, logrus.NewEntry(logrus.New()))
+	move, err := GetMoveFromEngineResponse(response, logrus.NewEntry(logrus.New()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestGetMoveFromEngineResponseSupportsLegacyAlgebraMove(t *testing.T) {
 		AlgebraMove: "0-0+",
 	}
 
-	move, err := getMoveFromEngineResponse(response, logrus.NewEntry(logrus.New()))
+	move, err := GetMoveFromEngineResponse(response, logrus.NewEntry(logrus.New()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestGetMoveFromEngineResponseSupportsLegacyAlgebraMove(t *testing.T) {
 func TestGetMoveFromEngineResponseRejectsMissingMove(t *testing.T) {
 	response := models.MoveRes{GameId: "test-game"}
 
-	_, err := getMoveFromEngineResponse(response, logrus.NewEntry(logrus.New()))
+	_, err := GetMoveFromEngineResponse(response, logrus.NewEntry(logrus.New()))
 	if err == nil {
 		t.Fatal("expected missing move error")
 	}

@@ -154,10 +154,10 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 		Move:  move,
 	}
 	err = games.AddMove(game.ID, cmpName, moveData)
+	if err != nil && errors.Is(err, games.ErrMoveStorage) {
+		return err
+	}
 	if err != nil {
-		if errors.Is(err, games.ErrMoveStorage) {
-			return err
-		}
 		log.WithError(err).Error("discarding invalid engine move response")
 		return nil
 	}

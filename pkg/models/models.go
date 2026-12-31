@@ -137,6 +137,20 @@ type GameMove struct {
 	Move  string `json:"move" binding:"required"`
 }
 
+// BrowserMove is the JSON body for POST /moves.
+type BrowserMove struct {
+	GameId         string  `json:"gameId" binding:"required"`
+	Index          *int    `json:"index" binding:"required,min=0"`
+	Type           string  `json:"type" binding:"required,oneof=user book engine"`
+	AlgebraMove    string  `json:"algebraMove,omitempty" binding:"required_without=CoordinateMove"`
+	CoordinateMove string  `json:"coordinateMove,omitempty" binding:"required_without=AlgebraMove"`
+	RealTime       *int64  `json:"realTime,omitempty" binding:"omitempty,min=0,max=2147483647"`
+	WorkTime       *int    `json:"workTime,omitempty"`
+	SearchID       *int    `json:"searchId,omitempty"`
+	Warning        *string `json:"warning,omitempty"`
+	Err            *string `json:"err,omitempty" binding:"isdefault"`
+}
+
 // 10003   +27    205   2205499 e4 dxc2 Qxc2 e5 f4 exf4 d4 Bd6 Nf3 Nf6 Ne5 c5
 
 // this is the Tal personality along with some moves

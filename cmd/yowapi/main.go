@@ -21,6 +21,7 @@ import (
 	"github.com/thinktt/yowapi/pkg/games"
 	"github.com/thinktt/yowapi/pkg/kingcheck"
 	"github.com/thinktt/yowapi/pkg/models"
+	"github.com/thinktt/yowapi/pkg/moves"
 	"github.com/thinktt/yowapi/pkg/utils"
 	"github.com/thinktt/yowapi/pkg/workers"
 )
@@ -401,6 +402,75 @@ func main() {
 	//.....................................
 
 	r.Use(Auth())
+
+	r.POST("/moves", func(c *gin.Context) {
+		user, err := GetUser(c)
+		if err != nil || user == "" {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "sign in to submit a move"})
+			return
+		}
+
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4096)
+		var moveReq models.BrowserMove
+		err = c.ShouldBindJSON(&moveReq)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		index := *moveReq.Index
+		isComputerMove := moveReq.Type == "book" || moveReq.Type == "engine"
+
+		game, err := games.GetGame(moveReq.GameId)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "unable to load game"})
+			return
+		}
+		if game.ID == "" {
+			c.JSON(http.StatusNotFound, gin.H{"error": "game not found"})
+			return
+		}
+
+		if !game.HasPlayer(user) {
+			c.JSON(http.StatusForbidden, gin.H{"error": "user is not a player in this game"})
+			return
+		}
+
+		if index != len(game.MoveList) {
+			message := fmt.Sprintf("invalid move index, next move index is %d", len(game.MoveList))
+			c.JSON(http.StatusBadRequest, gin.H{"error": message})
+			return
+		}
+
+		moveData := models.MoveRes{
+			GameId:         game.ID,
+			Index:          index,
+			Type:           moveReq.Type,
+			AlgebraMove:    moveReq.AlgebraMove,
+			CoordinateMove: moveReq.CoordinateMove,
+			RealTime:       moveReq.RealTime,
+			WorkTime:       moveReq.WorkTime,
+			SearchID:       moveReq.SearchID,
+			Warning:        moveReq.Warning,
+		}
+		if isComputerMove {
+			moveData.Platform = "js/wasm"
+		}
+
+		err = moves.SubmitMove(game, moveData)
+		if err == nil {
+			c.JSON(http.StatusCreated, gin.H{"message": "move successfully added"})
+			return
+		}
+
+		httpErr, ok := err.(*utils.HTTPError)
+		if ok {
+			c.JSON(httpErr.StatusCode, gin.H{"error": httpErr.Message})
+			return
+		}
+
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+	})
 
 	r.POST("/games2", func(c *gin.Context) {
 		var newGame models.Game2New

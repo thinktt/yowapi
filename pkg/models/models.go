@@ -135,6 +135,8 @@ type MoveRes struct {
 type GameMove struct {
 	Index int    `json:"index"`
 	Move  string `json:"move" binding:"required"`
+
+	ShouldSkipServerMove bool `json:"shouldSkipServerMove,omitempty"`
 }
 
 // BrowserMove is the JSON body for POST /moves.

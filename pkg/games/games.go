@@ -28,13 +28,11 @@ func GetGame(gameID string) (models.Game2, error) {
 	return db.GetGame2(gameID)
 }
 
-// PublishGameUPdates takes a game ID and gets that game from the DB and then
-// derives the gameUpdate from the game and publishes the update to the streams
-func PublishGameUpdates(gameID string) error {
-
+// PublishGameUpdates publishes the current game state and returns the game it loaded.
+func PublishGameUpdates(gameID string) (models.Game2, error) {
 	game, err := db.GetGame2(gameID)
 	if err != nil {
-		return err
+		return models.Game2{}, err
 	}
 
 	gameUpdate := GetGameUpdate(game)
@@ -42,12 +40,7 @@ func PublishGameUpdates(gameID string) error {
 	jsonData, _ := json.Marshal(gameUpdate)
 	events.Pub.PublishMessage(game.ID, string(jsonData))
 
-	err = requestWorkerMove(game)
-	if err != nil {
-		return fmt.Errorf("request worker move: %w", err)
-	}
-
-	return nil
+	return game, nil
 }
 
 func GetGameUpdate(game models.Game2) models.Game2MutableFields {

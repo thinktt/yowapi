@@ -576,7 +576,10 @@ func main() {
 
 		c.JSON(http.StatusOK, game)
 
-		games.PublishGameUpdates(game.ID)
+		updatedGame, err := games.PublishGameUpdates(game.ID)
+		if err == nil && !newGame.ShouldSkipServerMove {
+			workers.RequestMove(updatedGame)
+		}
 	})
 
 	r.POST("/games2/:id/moves", func(c *gin.Context) {
@@ -755,8 +758,14 @@ func main() {
 			return
 		}
 
-		// Re-publish from the stored position so the normal CMP turn handler runs again.
-		if err := games.PublishGameUpdates(id); err != nil {
+		updatedGame, err := games.PublishGameUpdates(id)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "publishing game update: " + err.Error()})
+			return
+		}
+
+		err = workers.RequestMove(updatedGame)
+		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "starting engine move: " + err.Error()})
 			return
 		}

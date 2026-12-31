@@ -14,6 +14,8 @@ type Game2New struct {
 	Moves          string   `json:"moves,omitempty" bson:"moves,omitempty"`
 	Tags           []string `json:"tags,omitempty" binding:"omitempty,dive,alphanum,max=32"`
 	RandomOverride *int     `json:"randomOverride,omitempty" bson:"randomOverride,omitempty" binding:"omitempty,min=0,max=100"`
+
+	ShouldSkipServerMove bool `json:"shouldSkipServerMove,omitempty"`
 }
 
 type Game2 struct {

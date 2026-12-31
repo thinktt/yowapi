@@ -92,7 +92,10 @@ func AddMove(id string, userID string, moveData models.GameMove) error {
 		return fmt.Errorf("%w: save move: %w", ErrMoveStorage, err)
 	}
 
-	PublishGameUpdates(game.ID)
+	updatedGame, err := PublishGameUpdates(game.ID)
+	if err == nil && !moveData.ShouldSkipServerMove {
+		requestWorkerMove(updatedGame)
+	}
 
 	return nil
 }

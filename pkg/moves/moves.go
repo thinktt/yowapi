@@ -11,7 +11,7 @@ import (
 )
 
 func Start() error {
-	err := workers.Start()
+	err := workers.Start(SubmitMove)
 	return err
 }
 

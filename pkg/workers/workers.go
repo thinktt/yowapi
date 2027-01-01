@@ -15,8 +15,13 @@ import (
 	"github.com/thinktt/yowapi/pkg/moveque"
 )
 
-func Start() error {
-	return moveque.StartMoveResponseConsumer(HandleMoveResponse)
+var submitMove func(models.Game2, models.MoveRes) error
+
+func Start(submit func(models.Game2, models.MoveRes) error) error {
+	submitMove = submit
+
+	err := moveque.StartMoveResponseConsumer(HandleMoveResponse)
+	return err
 }
 
 func GetDiagnosticMove(moveReq models.MoveReq) (models.MoveRes, error) {

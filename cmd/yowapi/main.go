@@ -453,6 +453,7 @@ func main() {
 			WorkTime:       moveReq.WorkTime,
 			SearchID:       moveReq.SearchID,
 			Warning:        moveReq.Warning,
+			WillAcceptDraw: moveReq.WillAcceptDraw,
 		}
 		if isComputerMove {
 			moveData.Platform = "js/wasm"
@@ -472,7 +473,7 @@ func main() {
 			return
 		}
 
-		c.JSON(http.StatusCreated, gin.H{"message": "move successfully added"})
+		c.JSON(http.StatusCreated, gin.H{"message": "worker reply accepted"})
 	})
 
 	r.POST("/games2", func(c *gin.Context) {

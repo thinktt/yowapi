@@ -151,6 +151,7 @@ type BrowserMove struct {
 	SearchID       *int    `json:"searchId,omitempty"`
 	Warning        *string `json:"warning,omitempty"`
 	Err            *string `json:"err,omitempty" binding:"isdefault"`
+	WillAcceptDraw bool    `json:"willAcceptDraw,omitempty"`
 }
 
 // 10003   +27    205   2205499 e4 dxc2 Qxc2 e5 f4 exf4 d4 Bd6 Nf3 Nf6 Ne5 c5

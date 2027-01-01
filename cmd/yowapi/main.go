@@ -37,7 +37,7 @@ func main() {
 
 	err := moves.Start()
 	if err != nil {
-		fmt.Println("Unable to connect to NATS worker queue:", err)
+		fmt.Println("Unable to start move orchestration:", err)
 		os.Exit(1)
 	}
 

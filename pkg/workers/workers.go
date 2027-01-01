@@ -18,9 +18,12 @@ import (
 )
 
 func Start(submitMove func(models.Game2, models.MoveRes) error) error {
-	return moveque.StartMoveResponseConsumer(func(moveResponse models.MoveRes) error {
+	handleMoveResponse := func(moveResponse models.MoveRes) error {
 		return HandleMoveResponse(moveResponse, submitMove)
-	})
+	}
+
+	err := moveque.StartMoveResponseConsumer(handleMoveResponse)
+	return err
 }
 
 func GetDiagnosticMove(moveReq models.MoveReq) (models.MoveRes, error) {

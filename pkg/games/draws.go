@@ -21,8 +21,12 @@ func OfferDraw(id, userID, color string, moveIndex *int) (didEndGame bool, err e
 	if game.ID == "" {
 		return false, fmt.Errorf("%w: %s", ErrGameNotFound, id)
 	}
+
+	// check that the game still on the move the draw offer was made at
 	if moveIndex != nil && *moveIndex != len(game.MoveList) {
-		return false, fmt.Errorf("%w: invalid move index, next move index is %d", ErrInvalidMove, len(game.MoveList))
+		err = fmt.Errorf("%w: invalid move index, next move index is %d",
+			ErrInvalidMove, len(game.MoveList))
+		return false, err
 	}
 
 	//check that game is still live
@@ -40,6 +44,7 @@ func OfferDraw(id, userID, color string, moveIndex *int) (didEndGame bool, err e
 		return false, fmt.Errorf("%w: you are not playing as %s", ErrInvalidMove, color)
 	}
 
+	// apply the draw offer to the game
 	didEndGame, err = applyDrawOffer(game, color)
 	if err != nil {
 		return false, fmt.Errorf("%w: save draw offer: %w", ErrMoveStorage, err)

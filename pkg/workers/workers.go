@@ -15,8 +15,13 @@ import (
 	"github.com/thinktt/yowapi/pkg/moveque"
 )
 
-func Start() error {
-	return moveque.StartMoveResponseConsumer(HandleMoveResponse)
+var submitMove func(models.Game2, models.MoveRes) error
+
+func Start(submit func(models.Game2, models.MoveRes) error) error {
+	submitMove = submit
+
+	err := moveque.StartMoveResponseConsumer(HandleMoveResponse)
+	return err
 }
 
 func GetDiagnosticMove(moveReq models.MoveReq) (models.MoveRes, error) {
@@ -98,8 +103,9 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 		"workerTag": moveResponse.WorkerTag,
 	})
 
-	move, err := GetMoveFromEngineResponse(moveResponse, log)
-	if err != nil {
+	hasMove := moveResponse.CoordinateMove != "" || moveResponse.AlgebraMove != ""
+	if moveResponse.GameId == "" || moveResponse.Err != nil || !hasMove {
+		_, err := GetMoveFromEngineResponse(moveResponse, log)
 		log.WithError(err).Error("discarding malformed worker move response")
 		return nil
 	}
@@ -113,56 +119,30 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 		return nil
 	}
 
-	cmpName, workerTag := currentEnginePlayer(game)
+	cmpName, workerTag := getEnginePlayerAndWorkerTag(game)
 	if cmpName == "" {
-		log.Error("move response arrived when the current player is not an engine")
+		log.Error("worker response arrived when the current player is not an engine")
 		return nil
 	}
 
-	// treat an empty stored worker tag as the default worker
+	// if player does not have a worker tag we treat it as having the default tag
 	// this normalization may belong in the model later
 	if workerTag == "" {
 		workerTag = "default"
 	}
 
+	// the moveResponse must match the player's workerTag
 	if moveResponse.WorkerTag != workerTag {
 		log.WithField("expectedWorkerTag", workerTag).Error("move response has the wrong worker tag")
 		return nil
 	}
 
-	move, err = GetEngineMove(game, move)
-	if err != nil {
-		log.WithError(err).Error("cannot normalize engine move")
-		return nil
-	}
-
-	if moveResponse.WillAcceptDraw {
-		_, err = games.OfferDraw(game.ID, cmpName, game.TurnColor(), &moveResponse.Index)
-	}
-	if err != nil && errors.Is(err, games.ErrMoveStorage) {
-		return err
-	}
-	if err != nil {
-		log.WithError(err).Error("discarding invalid engine draw offer")
-		return nil
-	}
-
-	moveData := models.GameMove{
-		Index: moveResponse.Index,
-		Move:  move,
-	}
-	err = games.AddMove(game.ID, cmpName, moveData)
-	if err != nil && errors.Is(err, games.ErrMoveStorage) {
+	err = submitMove(game, moveResponse)
+	if errors.Is(err, games.ErrMoveStorage) {
 		return err
 	}
 	if err != nil {
 		log.WithError(err).Error("discarding invalid engine move response")
-		return nil
-	}
-
-	err = db.AddMoveTelemetry(moveResponse)
-	if err != nil {
-		log.WithError(err).Warn("unable to record accepted move telemetry")
 	}
 
 	return nil
@@ -253,7 +233,7 @@ func isCoordinateMove(move string) bool {
 	return true
 }
 
-func currentEnginePlayer(game models.Game2) (string, string) {
+func getEnginePlayerAndWorkerTag(game models.Game2) (string, string) {
 	if game.TurnColor() == "white" && game.WhitePlayer.Type == "cmp" {
 		return game.WhitePlayer.ID, game.WhitePlayer.WorkerTag
 	}

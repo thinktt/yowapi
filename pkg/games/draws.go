@@ -50,39 +50,6 @@ func OfferDraw(id, userID, color string) (bool, error) {
 	return didEndGame, nil
 }
 
-func OfferDrawForMove(id, playerID string, gameMove models.GameMove) (bool, error) {
-	unlock := lockGame(id)
-	defer unlock()
-
-	game, err := db.GetGame2(id)
-	if err != nil {
-		return false, fmt.Errorf("%w: load game: %w", ErrMoveStorage, err)
-	}
-	if game.ID == "" {
-		return false, fmt.Errorf("%w: %s", ErrGameNotFound, id)
-	}
-	if game.Winner != "pending" || len(game.MoveList) != gameMove.Index || !game.IsUsersTurn(playerID) {
-		return false, fmt.Errorf("%w: draw offer is for a turn that is no longer current", ErrInvalidMove)
-	}
-
-	// Validate the submitted move before its draw offer can change the game
-	chessGame, err := ParseGame(game)
-	if err != nil {
-		return false, fmt.Errorf("parse stored game for draw offer: %w", err)
-	}
-	err = chessGame.MoveStr(gameMove.Move)
-	if err != nil {
-		return false, fmt.Errorf("%w: %v", ErrInvalidMove, err)
-	}
-
-	didEndGame, err := applyDrawOffer(game, game.TurnColor())
-	if err != nil {
-		return false, fmt.Errorf("%w: save draw offer: %w", ErrMoveStorage, err)
-	}
-
-	return didEndGame, nil
-}
-
 func applyDrawOffer(game models.Game2, color string) (bool, error) {
 	// check if the other player has a draw offer
 	opponentColor := GetOpponentColor(color)

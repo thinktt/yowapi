@@ -2,11 +2,13 @@ package moves
 
 import (
 	"fmt"
+	"net/http"
 
 	"github.com/sirupsen/logrus"
 	"github.com/thinktt/yowapi/pkg/db"
 	"github.com/thinktt/yowapi/pkg/games"
 	"github.com/thinktt/yowapi/pkg/models"
+	"github.com/thinktt/yowapi/pkg/utils"
 	"github.com/thinktt/yowapi/pkg/workers"
 )
 
@@ -41,7 +43,17 @@ func SubmitMove(game models.Game2, moveRes models.MoveRes) error {
 	// the draw will conclude the game, we return without playing the move
 	var didEndGame bool
 	if moveRes.WillAcceptDraw {
-		didEndGame, err = games.OfferDrawForMove(game.ID, player.ID, gameMove)
+		didEndGame, err = games.OfferDraw(game.ID, player.ID, game.TurnColor())
+	}
+	drawErr, isDrawError := err.(*utils.HTTPError)
+	if isDrawError && drawErr.StatusCode == http.StatusBadRequest {
+		return fmt.Errorf("%w: %s", games.ErrInvalidMove, drawErr.Message)
+	}
+	if isDrawError && drawErr.StatusCode == http.StatusNotFound {
+		return fmt.Errorf("%w: %s", games.ErrGameNotFound, game.ID)
+	}
+	if isDrawError {
+		return fmt.Errorf("%w: %s", games.ErrMoveStorage, drawErr.Message)
 	}
 	if err != nil {
 		return err

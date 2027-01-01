@@ -50,7 +50,7 @@ func OfferDraw(id, userID, color string) (didEndGame bool, err error) {
 	return didEndGame, nil
 }
 
-func applyDrawOffer(game models.Game2, color string) (bool, error) {
+func applyDrawOffer(game models.Game2, color string) (didEndGame bool, err error) {
 	// check if the other player has a draw offer
 	opponentColor := GetOpponentColor(color)
 	opponentWillDraw := false
@@ -62,7 +62,7 @@ func applyDrawOffer(game models.Game2, color string) (bool, error) {
 
 	if opponentWillDraw {
 		// draw the game
-		_, err := db.DrawGame(game.ID, "mutual")
+		_, err = db.DrawGame(game.ID, "mutual")
 		if err != nil {
 			return false, err
 		}
@@ -85,7 +85,7 @@ func applyDrawOffer(game models.Game2, color string) (bool, error) {
 	}
 
 	// update will draw state
-	_, err := db.UpdateWillDraw(game.ID, color, true)
+	_, err = db.UpdateWillDraw(game.ID, color, true)
 	if err != nil {
 		return false, err
 	}

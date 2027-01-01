@@ -109,10 +109,10 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 	var err error
 	if moveResponse.WillAcceptDraw || moveResponse.Err != nil || moveResponse.GameId == "" {
 		move, err = GetMoveFromEngineResponse(moveResponse, log)
-		if err != nil {
-			log.WithError(err).Error("discarding malformed worker move response")
-			return nil
-		}
+	}
+	if err != nil {
+		log.WithError(err).Error("discarding malformed worker move response")
+		return nil
 	}
 
 	game, err := games.GetGame(moveResponse.GameId)
@@ -143,11 +143,16 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 
 	if !moveResponse.WillAcceptDraw {
 		err = submitMove(game, moveResponse)
-		if err != nil && !errors.Is(err, games.ErrMoveStorage) {
-			log.WithError(err).Error("discarding invalid engine move response")
-			return nil
-		}
+	}
+	if err != nil && errors.Is(err, games.ErrMoveStorage) {
 		return err
+	}
+	if err != nil {
+		log.WithError(err).Error("discarding invalid engine move response")
+		return nil
+	}
+	if !moveResponse.WillAcceptDraw {
+		return nil
 	}
 
 	// Draw offers still use the existing path

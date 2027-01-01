@@ -103,8 +103,9 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 		"workerTag": moveResponse.WorkerTag,
 	})
 
-	move, err := GetMoveFromEngineResponse(moveResponse, log)
-	if err != nil {
+	hasMove := moveResponse.CoordinateMove != "" || moveResponse.AlgebraMove != ""
+	if moveResponse.GameId == "" || moveResponse.Err != nil || !hasMove {
+		_, err := GetMoveFromEngineResponse(moveResponse, log)
 		log.WithError(err).Error("discarding malformed worker move response")
 		return nil
 	}
@@ -135,39 +136,12 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 		return nil
 	}
 
-	move, err = GetEngineMove(game, move)
-	if err != nil {
-		log.WithError(err).Error("cannot normalize engine move")
-		return nil
-	}
-
-	if moveResponse.WillAcceptDraw {
-		_, err = games.OfferDraw(game.ID, cmpName, game.TurnColor(), &moveResponse.Index)
-	}
-	if err != nil && errors.Is(err, games.ErrMoveStorage) {
-		return err
-	}
-	if err != nil {
-		log.WithError(err).Error("discarding invalid engine draw offer")
-		return nil
-	}
-
-	moveData := models.GameMove{
-		Index: moveResponse.Index,
-		Move:  move,
-	}
-	err = games.AddMove(game.ID, cmpName, moveData)
-	if err != nil && errors.Is(err, games.ErrMoveStorage) {
+	err = submitMove(game, moveResponse)
+	if errors.Is(err, games.ErrMoveStorage) {
 		return err
 	}
 	if err != nil {
 		log.WithError(err).Error("discarding invalid engine move response")
-		return nil
-	}
-
-	err = db.AddMoveTelemetry(moveResponse)
-	if err != nil {
-		log.WithError(err).Warn("unable to record accepted move telemetry")
 	}
 
 	return nil

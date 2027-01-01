@@ -33,13 +33,13 @@ func main() {
 
 	loadCmps()
 
-	err := workers.Start()
+	games.Start(workers.RequestMove)
+
+	err := moves.Start()
 	if err != nil {
 		fmt.Println("Unable to connect to NATS worker queue:", err)
 		os.Exit(1)
 	}
-
-	games.Start(workers.RequestMove)
 
 	config := cors.DefaultConfig()
 	config.AllowAllOrigins = true

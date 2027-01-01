@@ -17,8 +17,10 @@ import (
 	"github.com/thinktt/yowapi/pkg/utils"
 )
 
-func Start() error {
-	return moveque.StartMoveResponseConsumer(HandleMoveResponse)
+func Start(submitMove func(models.Game2, models.MoveRes) error) error {
+	return moveque.StartMoveResponseConsumer(func(moveResponse models.MoveRes) error {
+		return HandleMoveResponse(moveResponse, submitMove)
+	})
 }
 
 func GetDiagnosticMove(moveReq models.MoveReq) (models.MoveRes, error) {
@@ -93,17 +95,21 @@ func RequestMove(game models.Game2) error {
 
 // HandleMoveResponse handles the engine-specific response details, then
 // hands the move to the normal game move path.
-func HandleMoveResponse(moveResponse models.MoveRes) error {
+func HandleMoveResponse(moveResponse models.MoveRes, submitMove func(models.Game2, models.MoveRes) error) error {
 	log := logrus.WithFields(logrus.Fields{
 		"gameId":    moveResponse.GameId,
 		"index":     moveResponse.Index,
 		"workerTag": moveResponse.WorkerTag,
 	})
 
-	move, err := GetMoveFromEngineResponse(moveResponse, log)
-	if err != nil {
-		log.WithError(err).Error("discarding malformed worker move response")
-		return nil
+	var move string
+	var err error
+	if moveResponse.WillAcceptDraw || moveResponse.Err != nil || moveResponse.GameId == "" {
+		move, err = GetMoveFromEngineResponse(moveResponse, log)
+		if err != nil {
+			log.WithError(err).Error("discarding malformed worker move response")
+			return nil
+		}
 	}
 
 	game, err := games.GetGame(moveResponse.GameId)
@@ -132,21 +138,29 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 		return nil
 	}
 
+	if !moveResponse.WillAcceptDraw {
+		err = submitMove(game, moveResponse)
+		if err != nil && !errors.Is(err, games.ErrMoveStorage) {
+			log.WithError(err).Error("discarding invalid engine move response")
+			return nil
+		}
+		return err
+	}
+
+	// Draw offers still use the existing path
 	move, err = GetEngineMove(game, move)
 	if err != nil {
 		log.WithError(err).Error("cannot normalize engine move")
 		return nil
 	}
 
-	if moveResponse.WillAcceptDraw {
-		err = games.OfferDraw(game.ID, cmpName, game.TurnColor())
-		if err != nil {
-			if isRetryableMoveResponseError(err) {
-				return err
-			}
-			log.WithError(err).Error("discarding invalid engine draw offer")
-			return nil
-		}
+	err = games.OfferDraw(game.ID, cmpName, game.TurnColor())
+	if err != nil && isRetryableMoveResponseError(err) {
+		return err
+	}
+	if err != nil {
+		log.WithError(err).Error("discarding invalid engine draw offer")
+		return nil
 	}
 
 	moveData := models.GameMove{

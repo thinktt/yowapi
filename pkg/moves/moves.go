@@ -10,6 +10,10 @@ import (
 	"github.com/thinktt/yowapi/pkg/workers"
 )
 
+func Start() error {
+	return workers.Start(SubmitMove)
+}
+
 func SubmitMove(game models.Game2, moveRes models.MoveRes) error {
 	player := game.WhitePlayer
 	if game.TurnColor() == "black" {

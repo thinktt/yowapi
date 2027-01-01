@@ -31,10 +31,26 @@ func SubmitMove(game models.Game2, moveRes models.MoveRes) error {
 		return fmt.Errorf("%w: %v", games.ErrInvalidMove, err)
 	}
 
+	// create a game move from our move submission
 	gameMove := models.GameMove{
 		Index: moveRes.Index,
 		Move:  move,
 	}
+
+	// if the worker will accept a draw and the opponent already offered one,
+	// the draw will conclude the game, we return without playing the move
+	var didEndGame bool
+	if moveRes.WillAcceptDraw {
+		didEndGame, err = games.OfferDraw(game.ID, player.ID, game.TurnColor(), &moveRes.Index)
+	}
+	if err != nil {
+		return err
+	}
+	if didEndGame {
+		return nil
+	}
+
+	// no draw resolution so send move to the game
 	err = games.AddMove(game.ID, player.ID, gameMove)
 	if err != nil {
 		return err

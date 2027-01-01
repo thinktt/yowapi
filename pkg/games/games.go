@@ -16,6 +16,13 @@ import (
 	"github.com/thinktt/yowapi/pkg/models"
 )
 
+var (
+	ErrInvalidMove       = errors.New("invalid move submission")
+	ErrGameNotFound      = errors.New("game not found")
+	ErrMoveStorage       = errors.New("move storage error")
+	ErrInvalidGameAction = errors.New("invalid game action")
+)
+
 var requestWorkerMove func(models.Game2) error
 
 // Start registers the function used to request a worker move.

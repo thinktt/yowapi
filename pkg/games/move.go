@@ -1,17 +1,10 @@
 package games
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/thinktt/yowapi/pkg/db"
 	"github.com/thinktt/yowapi/pkg/models"
-)
-
-var (
-	ErrInvalidMove  = errors.New("invalid move submission")
-	ErrGameNotFound = errors.New("game not found")
-	ErrMoveStorage  = errors.New("move storage error")
 )
 
 // AddMove validates and saves a move, then publishes the game update.

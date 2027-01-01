@@ -23,7 +23,6 @@ import (
 	"github.com/thinktt/yowapi/pkg/kingcheck"
 	"github.com/thinktt/yowapi/pkg/models"
 	"github.com/thinktt/yowapi/pkg/moves"
-	"github.com/thinktt/yowapi/pkg/utils"
 	"github.com/thinktt/yowapi/pkg/workers"
 )
 
@@ -453,6 +452,7 @@ func main() {
 			WorkTime:       moveReq.WorkTime,
 			SearchID:       moveReq.SearchID,
 			Warning:        moveReq.Warning,
+			WillAcceptDraw: moveReq.WillAcceptDraw,
 		}
 		if isComputerMove {
 			moveData.Platform = "js/wasm"
@@ -472,7 +472,7 @@ func main() {
 			return
 		}
 
-		c.JSON(http.StatusCreated, gin.H{"message": "move successfully added"})
+		c.JSON(http.StatusCreated, gin.H{"message": "worker reply accepted"})
 	})
 
 	r.POST("/games2", func(c *gin.Context) {
@@ -629,14 +629,16 @@ func main() {
 			return
 		}
 
-		err = games.OfferDraw(id, userID, color)
+		_, err = games.OfferDraw(id, userID, color, nil)
+		if err != nil && errors.Is(err, games.ErrInvalidMove) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if err != nil && errors.Is(err, games.ErrGameNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
 		if err != nil {
-			httpErr, ok := err.(*utils.HTTPError)
-			if ok {
-				c.JSON(httpErr.StatusCode, gin.H{"error": httpErr.Message})
-				return
-			}
-
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
@@ -660,13 +662,15 @@ func main() {
 		}
 
 		err = games.ClearDrawOffer(id, userID, color)
+		if err != nil && errors.Is(err, games.ErrInvalidGameAction) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if err != nil && errors.Is(err, games.ErrGameNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
 		if err != nil {
-			httpErr, ok := err.(*utils.HTTPError)
-			if ok {
-				c.JSON(httpErr.StatusCode, gin.H{"error": httpErr.Message})
-				return
-			}
-
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
@@ -690,13 +694,15 @@ func main() {
 		}
 
 		err = games.Resign(id, userID, color)
+		if err != nil && errors.Is(err, games.ErrInvalidGameAction) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if err != nil && errors.Is(err, games.ErrGameNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
 		if err != nil {
-			httpErr, ok := err.(*utils.HTTPError)
-			if ok {
-				c.JSON(httpErr.StatusCode, gin.H{"error": httpErr.Message})
-				return
-			}
-
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
@@ -720,13 +726,15 @@ func main() {
 		}
 
 		err = games.Abort(id, userID, color)
+		if err != nil && errors.Is(err, games.ErrInvalidGameAction) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if err != nil && errors.Is(err, games.ErrGameNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
 		if err != nil {
-			httpErr, ok := err.(*utils.HTTPError)
-			if ok {
-				c.JSON(httpErr.StatusCode, gin.H{"error": httpErr.Message})
-				return
-			}
-
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"strings"
 	"time"
 
@@ -14,7 +13,6 @@ import (
 	"github.com/thinktt/yowapi/pkg/games"
 	"github.com/thinktt/yowapi/pkg/models"
 	"github.com/thinktt/yowapi/pkg/moveque"
-	"github.com/thinktt/yowapi/pkg/utils"
 )
 
 func Start() error {
@@ -139,14 +137,14 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 	}
 
 	if moveResponse.WillAcceptDraw {
-		err = games.OfferDraw(game.ID, cmpName, game.TurnColor())
-		if err != nil {
-			if isRetryableMoveResponseError(err) {
-				return err
-			}
-			log.WithError(err).Error("discarding invalid engine draw offer")
-			return nil
-		}
+		_, err = games.OfferDraw(game.ID, cmpName, game.TurnColor(), &moveResponse.Index)
+	}
+	if err != nil && errors.Is(err, games.ErrMoveStorage) {
+		return err
+	}
+	if err != nil {
+		log.WithError(err).Error("discarding invalid engine draw offer")
+		return nil
 	}
 
 	moveData := models.GameMove{
@@ -263,15 +261,6 @@ func currentEnginePlayer(game models.Game2) (string, string) {
 		return game.BlackPlayer.ID, game.BlackPlayer.WorkerTag
 	}
 	return "", ""
-}
-
-func isRetryableMoveResponseError(err error) bool {
-	var httpErr *utils.HTTPError
-	if !errors.As(err, &httpErr) {
-		return true
-	}
-	return httpErr.StatusCode == http.StatusInternalServerError &&
-		strings.HasPrefix(httpErr.Message, "DB Error:")
 }
 
 func normalizeEngineMove(move string) string {

@@ -16,35 +16,30 @@ func OfferDraw(id, userID, color string) (didEndGame bool, err error) {
 
 	game, err := db.GetGame2(id)
 	if err != nil {
-		return false, utils.NewHTTPError(
-			http.StatusInternalServerError, "DB Error: "+err.Error())
+		return false, fmt.Errorf("%w: load game: %w", ErrMoveStorage, err)
 	}
 	if game.ID == "" {
-		return false, utils.NewHTTPError(
-			http.StatusNotFound,
-			fmt.Sprintf("no game found for id %s", id))
+		return false, fmt.Errorf("%w: %s", ErrGameNotFound, id)
 	}
 
 	//check that game is still live
 	if game.Winner != "pending" {
-		return false, utils.NewHTTPError(
-			http.StatusBadRequest, "no moves allowed, game is finished")
+		return false, fmt.Errorf("%w: no moves allowed, game is finished", ErrInvalidMove)
 	}
 
 	// check if user is playing this game
 	if !game.HasPlayer(userID) {
-		return false, utils.NewHTTPError(http.StatusBadRequest, "not your game")
+		return false, fmt.Errorf("%w: not your game", ErrInvalidMove)
 	}
 
 	// check if user is proper color
 	if !game.UserIsColor(userID, color) {
-		return false, utils.NewHTTPError(http.StatusBadRequest,
-			fmt.Sprintf("you are not playing as %s", color))
+		return false, fmt.Errorf("%w: you are not playing as %s", ErrInvalidMove, color)
 	}
 
 	didEndGame, err = applyDrawOffer(game, color)
 	if err != nil {
-		return false, utils.NewHTTPError(http.StatusInternalServerError, "DB Error: "+err.Error())
+		return false, fmt.Errorf("%w: save draw offer: %w", ErrMoveStorage, err)
 	}
 
 	return didEndGame, nil

@@ -631,13 +631,15 @@ func main() {
 		}
 
 		_, err = games.OfferDraw(id, userID, color)
+		if err != nil && errors.Is(err, games.ErrInvalidMove) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if err != nil && errors.Is(err, games.ErrGameNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
 		if err != nil {
-			httpErr, ok := err.(*utils.HTTPError)
-			if ok {
-				c.JSON(httpErr.StatusCode, gin.H{"error": httpErr.Message})
-				return
-			}
-
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}

@@ -17,12 +17,12 @@ import (
 	"github.com/thinktt/yowapi/pkg/utils"
 )
 
-func Start(submitMove func(models.Game2, models.MoveRes) error) error {
-	handleMoveResponse := func(moveResponse models.MoveRes) error {
-		return HandleMoveResponse(moveResponse, submitMove)
-	}
+var submitMove func(models.Game2, models.MoveRes) error
 
-	err := moveque.StartMoveResponseConsumer(handleMoveResponse)
+func Start(submit func(models.Game2, models.MoveRes) error) error {
+	submitMove = submit
+
+	err := moveque.StartMoveResponseConsumer(HandleMoveResponse)
 	return err
 }
 
@@ -98,7 +98,7 @@ func RequestMove(game models.Game2) error {
 
 // HandleMoveResponse handles the engine-specific response details, then
 // hands the move to the normal game move path.
-func HandleMoveResponse(moveResponse models.MoveRes, submitMove func(models.Game2, models.MoveRes) error) error {
+func HandleMoveResponse(moveResponse models.MoveRes) error {
 	log := logrus.WithFields(logrus.Fields{
 		"gameId":    moveResponse.GameId,
 		"index":     moveResponse.Index,

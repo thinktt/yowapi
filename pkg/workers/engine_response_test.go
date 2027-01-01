@@ -8,16 +8,16 @@ import (
 	"github.com/thinktt/yowapi/pkg/models"
 )
 
-func TestCurrentEnginePlayerUsesSideToMove(t *testing.T) {
+func TestGetEnginePlayerAndWorkerTagUsesSideToMove(t *testing.T) {
 	game := models.Game2{
 		WhitePlayer: models.Player{ID: "Orin", Type: "cmp", WorkerTag: "kingWC"},
 		BlackPlayer: models.Player{ID: "Orin", Type: "cmp", WorkerTag: "zenRnd0"},
 		MoveList:    []string{"e4"},
 	}
 
-	name, workerTag := currentEnginePlayer(game)
+	name, workerTag := getEnginePlayerAndWorkerTag(game)
 	if name != "Orin" || workerTag != "zenRnd0" {
-		t.Fatalf("currentEnginePlayer() = (%q, %q), want (%q, %q)", name, workerTag, "Orin", "zenRnd0")
+		t.Fatalf("getEnginePlayerAndWorkerTag() = (%q, %q), want (%q, %q)", name, workerTag, "Orin", "zenRnd0")
 	}
 }
 

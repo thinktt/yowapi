@@ -119,18 +119,19 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 		return nil
 	}
 
-	cmpName, workerTag := currentEnginePlayer(game)
+	cmpName, workerTag := getEnginePlayerAndWorkerTag(game)
 	if cmpName == "" {
-		log.Error("move response arrived when the current player is not an engine")
+		log.Error("worker response arrived when the current player is not an engine")
 		return nil
 	}
 
-	// treat an empty stored worker tag as the default worker
+	// if player does not have a worker tag we treat it as having the default tag
 	// this normalization may belong in the model later
 	if workerTag == "" {
 		workerTag = "default"
 	}
 
+	// the moveResponse must match the player's workerTag
 	if moveResponse.WorkerTag != workerTag {
 		log.WithField("expectedWorkerTag", workerTag).Error("move response has the wrong worker tag")
 		return nil
@@ -232,7 +233,7 @@ func isCoordinateMove(move string) bool {
 	return true
 }
 
-func currentEnginePlayer(game models.Game2) (string, string) {
+func getEnginePlayerAndWorkerTag(game models.Game2) (string, string) {
 	if game.TurnColor() == "white" && game.WhitePlayer.Type == "cmp" {
 		return game.WhitePlayer.ID, game.WhitePlayer.WorkerTag
 	}

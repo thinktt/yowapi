@@ -10,7 +10,7 @@ import (
 )
 
 // OfferDraw NEED TO CHECK THIS. Things could go wrong if cmp is playing both sides
-func OfferDraw(id, userID, color string) (didEndGame bool, err error) {
+func OfferDraw(id, userID, color string, moveIndex *int) (didEndGame bool, err error) {
 	unlock := lockGame(id)
 	defer unlock()
 
@@ -20,6 +20,9 @@ func OfferDraw(id, userID, color string) (didEndGame bool, err error) {
 	}
 	if game.ID == "" {
 		return false, fmt.Errorf("%w: %s", ErrGameNotFound, id)
+	}
+	if moveIndex != nil && *moveIndex != len(game.MoveList) {
+		return false, fmt.Errorf("%w: invalid move index, next move index is %d", ErrInvalidMove, len(game.MoveList))
 	}
 
 	//check that game is still live

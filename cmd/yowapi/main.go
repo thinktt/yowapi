@@ -630,7 +630,7 @@ func main() {
 			return
 		}
 
-		_, err = games.OfferDraw(id, userID, color)
+		_, err = games.OfferDraw(id, userID, color, nil)
 		if err != nil && errors.Is(err, games.ErrInvalidMove) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return

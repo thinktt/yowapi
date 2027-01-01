@@ -10,7 +10,7 @@ import (
 )
 
 // OfferDraw NEED TO CHECK THIS. Things could go wrong if cmp is playing both sides
-func OfferDraw(id, userID, color string) (bool, error) {
+func OfferDraw(id, userID, color string) (didEndGame bool, err error) {
 	unlock := lockGame(id)
 	defer unlock()
 
@@ -42,7 +42,7 @@ func OfferDraw(id, userID, color string) (bool, error) {
 			fmt.Sprintf("you are not playing as %s", color))
 	}
 
-	didEndGame, err := applyDrawOffer(game, color)
+	didEndGame, err = applyDrawOffer(game, color)
 	if err != nil {
 		return false, utils.NewHTTPError(http.StatusInternalServerError, "DB Error: "+err.Error())
 	}

@@ -630,7 +630,7 @@ func main() {
 			return
 		}
 
-		err = games.OfferDraw(id, userID, color)
+		_, err = games.OfferDraw(id, userID, color)
 		if err != nil {
 			httpErr, ok := err.(*utils.HTTPError)
 			if ok {

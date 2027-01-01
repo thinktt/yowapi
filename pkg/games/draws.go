@@ -10,44 +10,44 @@ import (
 )
 
 // OfferDraw NEED TO CHECK THIS. Things could go wrong if cmp is playing both sides
-func OfferDraw(id, userID, color string) error {
+func OfferDraw(id, userID, color string) (bool, error) {
 	unlock := lockGame(id)
 	defer unlock()
 
 	game, err := db.GetGame2(id)
 	if err != nil {
-		return utils.NewHTTPError(
+		return false, utils.NewHTTPError(
 			http.StatusInternalServerError, "DB Error: "+err.Error())
 	}
 	if game.ID == "" {
-		return utils.NewHTTPError(
+		return false, utils.NewHTTPError(
 			http.StatusNotFound,
 			fmt.Sprintf("no game found for id %s", id))
 	}
 
 	//check that game is still live
 	if game.Winner != "pending" {
-		return utils.NewHTTPError(
+		return false, utils.NewHTTPError(
 			http.StatusBadRequest, "no moves allowed, game is finished")
 	}
 
 	// check if user is playing this game
 	if !game.HasPlayer(userID) {
-		return utils.NewHTTPError(http.StatusBadRequest, "not your game")
+		return false, utils.NewHTTPError(http.StatusBadRequest, "not your game")
 	}
 
 	// check if user is proper color
 	if !game.UserIsColor(userID, color) {
-		return utils.NewHTTPError(http.StatusBadRequest,
+		return false, utils.NewHTTPError(http.StatusBadRequest,
 			fmt.Sprintf("you are not playing as %s", color))
 	}
 
-	_, err = applyDrawOffer(game, color)
+	didEndGame, err := applyDrawOffer(game, color)
 	if err != nil {
-		return utils.NewHTTPError(http.StatusInternalServerError, "DB Error: "+err.Error())
+		return false, utils.NewHTTPError(http.StatusInternalServerError, "DB Error: "+err.Error())
 	}
 
-	return nil
+	return didEndGame, nil
 }
 
 func OfferDrawForMove(id, playerID string, gameMove models.GameMove) (bool, error) {

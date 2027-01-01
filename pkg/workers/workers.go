@@ -139,7 +139,7 @@ func HandleMoveResponse(moveResponse models.MoveRes) error {
 	}
 
 	if moveResponse.WillAcceptDraw {
-		err = games.OfferDraw(game.ID, cmpName, game.TurnColor())
+		_, err = games.OfferDraw(game.ID, cmpName, game.TurnColor())
 		if err != nil {
 			if isRetryableMoveResponseError(err) {
 				return err

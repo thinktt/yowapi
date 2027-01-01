@@ -23,7 +23,6 @@ import (
 	"github.com/thinktt/yowapi/pkg/kingcheck"
 	"github.com/thinktt/yowapi/pkg/models"
 	"github.com/thinktt/yowapi/pkg/moves"
-	"github.com/thinktt/yowapi/pkg/utils"
 	"github.com/thinktt/yowapi/pkg/workers"
 )
 
@@ -663,13 +662,15 @@ func main() {
 		}
 
 		err = games.ClearDrawOffer(id, userID, color)
+		if err != nil && errors.Is(err, games.ErrInvalidGameAction) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if err != nil && errors.Is(err, games.ErrGameNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
 		if err != nil {
-			httpErr, ok := err.(*utils.HTTPError)
-			if ok {
-				c.JSON(httpErr.StatusCode, gin.H{"error": httpErr.Message})
-				return
-			}
-
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
@@ -693,13 +694,15 @@ func main() {
 		}
 
 		err = games.Resign(id, userID, color)
+		if err != nil && errors.Is(err, games.ErrInvalidGameAction) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if err != nil && errors.Is(err, games.ErrGameNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
 		if err != nil {
-			httpErr, ok := err.(*utils.HTTPError)
-			if ok {
-				c.JSON(httpErr.StatusCode, gin.H{"error": httpErr.Message})
-				return
-			}
-
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
@@ -723,13 +726,15 @@ func main() {
 		}
 
 		err = games.Abort(id, userID, color)
+		if err != nil && errors.Is(err, games.ErrInvalidGameAction) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if err != nil && errors.Is(err, games.ErrGameNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
 		if err != nil {
-			httpErr, ok := err.(*utils.HTTPError)
-			if ok {
-				c.JSON(httpErr.StatusCode, gin.H{"error": httpErr.Message})
-				return
-			}
-
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}

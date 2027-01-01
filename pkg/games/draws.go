@@ -2,11 +2,9 @@ package games
 
 import (
 	"fmt"
-	"net/http"
 
 	"github.com/thinktt/yowapi/pkg/db"
 	"github.com/thinktt/yowapi/pkg/models"
-	"github.com/thinktt/yowapi/pkg/utils"
 )
 
 // OfferDraw NEED TO CHECK THIS. Things could go wrong if cmp is playing both sides
@@ -100,31 +98,30 @@ func ClearDrawOffer(id, userID, color string) error {
 	// get the current game from the DB
 	game, err := db.GetGame2(id)
 	if err != nil {
-		return utils.NewHTTPError(http.StatusInternalServerError, "DB Error: "+err.Error())
+		return fmt.Errorf("load game: %w", err)
 	}
 	if game.ID == "" {
-		return utils.NewHTTPError(http.StatusNotFound, fmt.Sprintf("no game found for id %s", id))
+		return fmt.Errorf("%w: %s", ErrGameNotFound, id)
 	}
 
 	// check that game is still live
 	if game.Winner != "pending" {
-		return utils.NewHTTPError(http.StatusBadRequest, "cannot clear draw offer, game is finished")
+		return fmt.Errorf("%w: cannot clear draw offer, game is finished", ErrInvalidGameAction)
 	}
 	// check if user is playing this game
 	if !game.HasPlayer(userID) {
-		return utils.NewHTTPError(http.StatusBadRequest, "not your game")
+		return fmt.Errorf("%w: not your game", ErrInvalidGameAction)
 	}
 
 	// check if user is proper color
 	if !game.UserIsColor(userID, color) {
-		return utils.NewHTTPError(http.StatusBadRequest,
-			fmt.Sprintf("you are not playing as %s", color))
+		return fmt.Errorf("%w: you are not playing as %s", ErrInvalidGameAction, color)
 	}
 
 	// clear the draw offer
 	_, err = db.UpdateWillDraw(id, color, false)
 	if err != nil {
-		return utils.NewHTTPError(http.StatusInternalServerError, "DB Error: "+err.Error())
+		return fmt.Errorf("clear draw offer: %w", err)
 	}
 
 	return nil

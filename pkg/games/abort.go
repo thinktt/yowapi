@@ -2,54 +2,44 @@ package games
 
 import (
 	"fmt"
-	"net/http"
 
 	"github.com/thinktt/yowapi/pkg/db"
-	"github.com/thinktt/yowapi/pkg/utils"
 )
 
 func Abort(id, userID, color string) error {
 	// get the current game from the DB
 	game, err := db.GetGame2(id)
 	if err != nil {
-		err = utils.NewHTTPError(
-			http.StatusInternalServerError, "DB Error: "+err.Error())
-		return err
+		return fmt.Errorf("load game: %w", err)
 	}
 	if game.ID == "" {
-		err = utils.NewHTTPError(
-			http.StatusNotFound,
-			fmt.Sprintf("no game found for id %s", id))
-		return err
+		return fmt.Errorf("%w: %s", ErrGameNotFound, id)
 	}
 
 	//check that game is still live
 	if game.Winner != "pending" {
-		err = utils.NewHTTPError(
-			http.StatusBadRequest, "no moves allowed, game is finished")
-		return err
+		return fmt.Errorf("%w: no moves allowed, game is finished", ErrInvalidGameAction)
 	}
 
 	// check if user is playing this game
 	if !game.HasPlayer(userID) {
-		return utils.NewHTTPError(http.StatusBadRequest, "not your game")
+		return fmt.Errorf("%w: not your game", ErrInvalidGameAction)
 	}
 
 	// check if user is proper color
 	if !game.UserIsColor(userID, color) {
-		return utils.NewHTTPError(http.StatusBadRequest,
-			fmt.Sprintf("you are not playing as %s", color))
+		return fmt.Errorf("%w: you are not playing as %s", ErrInvalidGameAction, color)
 	}
 
 	// check if the game has more than two moves
 	if len(game.MoveList) > 2 {
-		return utils.NewHTTPError(http.StatusBadRequest, "cannot abort, too many moves")
+		return fmt.Errorf("%w: cannot abort, too many moves", ErrInvalidGameAction)
 	}
 
 	// delete the game
 	_, err = db.DeleteGame2(id)
 	if err != nil {
-		return utils.NewHTTPError(http.StatusInternalServerError, "DB Error: "+err.Error())
+		return fmt.Errorf("delete game: %w", err)
 	}
 
 	return nil
